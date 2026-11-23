@@ -9,7 +9,7 @@
 @protocol NSApplicationDelegate;
 #endif
 
-@interface AirPlayReceiverAppDelegate : NSObject <NSApplicationDelegate, NSTextFieldDelegate> {
+@interface AirPlayReceiverAppDelegate : NSObject <NSApplicationDelegate> {
     NSWindow *window;
     NSWindow *settingsWindow;
     NSTextField *advertisedNameField;

@@ -481,7 +481,7 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
         advertisedNameField = [[NSTextField alloc] initWithFrame:NSMakeRect(150, 171, 254, 24)];
         [advertisedNameField setTarget:self];
         [advertisedNameField setAction:@selector(settingsChanged:)];
-        [advertisedNameField setDelegate:self];
+        [advertisedNameField setDelegate:(id)self];
         [content addSubview:advertisedNameField];
 
         growlNotificationsButton = [[NSButton alloc] initWithFrame:NSMakeRect(24, 130, 380, 24)];
