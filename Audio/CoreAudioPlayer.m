@@ -1,4 +1,5 @@
 #import "CoreAudioPlayer.h"
+#import "../App/PowerPlayLogger.h"
 #import <math.h>
 
 static OSStatus AUOutputCallback(void *inRefCon,

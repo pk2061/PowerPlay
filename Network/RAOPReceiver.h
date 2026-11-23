@@ -26,9 +26,13 @@ typedef unsigned long NSUInteger;
 extern NSString * const PowerPlayMetadataDidChangeNotification;
 extern NSString * const PowerPlayVolumeDidChangeNotification;
 extern NSString * const PowerPlayPlaybackProgressDidChangeNotification;
+extern NSString * const PowerPlayAdvertisedNamePreferenceKey;
+extern NSString * const PowerPlayGrowlNotificationsPreferenceKey;
 
 @interface RAOPReceiver : NSObject <NSNetServiceDelegate> {
     NSNetService *publishedService;
+    NSData *publishedTXTRecordData;
+    NSInteger publishedPort;
     NSNetService *resolvedService;
     NSNetServiceBrowser *dacpServiceBrowser;
     NSNetService *dacpService;
@@ -104,6 +108,7 @@ extern NSString * const PowerPlayPlaybackProgressDidChangeNotification;
 - (void)nextTrack;
 - (void)previousTrack;
 - (void)seekToPlaybackTime:(double)seconds;
+- (void)setAdvertisedName:(NSString *)name;
 - (void)setVolume:(float)newVolume;
 - (void)beginRTSPSession;
 - (BOOL)openUDPListenerOnPort:(NSInteger)port socket:(int *)socketHandle;

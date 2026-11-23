@@ -1,5 +1,6 @@
 #import <Cocoa/Cocoa.h>
 #import "AirPlayReceiverAppDelegate.h"
+#import "PowerPlayLogger.h"
 
 int main(int argc, char *argv[]) {
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];

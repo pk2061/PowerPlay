@@ -9,8 +9,12 @@
 @protocol NSApplicationDelegate;
 #endif
 
-@interface AirPlayReceiverAppDelegate : NSObject <NSApplicationDelegate> {
+@interface AirPlayReceiverAppDelegate : NSObject <NSApplicationDelegate, NSTextFieldDelegate> {
     NSWindow *window;
+    NSWindow *settingsWindow;
+    NSTextField *advertisedNameField;
+    NSButton *growlNotificationsButton;
+    NSButton *consoleLoggingButton;
     NSButton *playPauseButton;
     NSButton *nextButton;
     NSButton *prevButton;
@@ -35,6 +39,11 @@
 - (void)buildUI;
 - (void)refreshUI;
 - (void)refreshPlaybackProgress:(NSTimer *)timer;
+- (void)showSettings:(id)sender;
+- (void)resetSettingsToDefaults:(id)sender;
+- (void)settingsChanged:(id)sender;
+- (void)controlTextDidEndEditing:(NSNotification *)notification;
+- (IBAction)closeSettings:(id)sender;
 
 - (IBAction)showMainWindow:(id)sender;
 - (IBAction)togglePlayPause:(id)sender;

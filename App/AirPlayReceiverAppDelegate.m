@@ -1,5 +1,6 @@
 #import "AirPlayReceiverAppDelegate.h"
 #import "CoverArtView.h"
+#import "PowerPlayLogger.h"
 
 enum {
     PowerPlayPreviousButton = 0,
@@ -373,6 +374,11 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
 @implementation AirPlayReceiverAppDelegate
 
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
+    NSDictionary *defaultSettings = [NSDictionary dictionaryWithObjectsAndKeys:
+        @"PowerPlay", PowerPlayAdvertisedNamePreferenceKey,
+        [NSNumber numberWithBool:YES], PowerPlayGrowlNotificationsPreferenceKey,
+        [NSNumber numberWithBool:NO], @"PowerPlayConsoleLoggingEnabled", nil];
+    [[NSUserDefaults standardUserDefaults] registerDefaults:defaultSettings];
     NSLog(@"PowerPlay: applicationDidFinishLaunching");
     [self installApplicationMenu];
     receiver = [[RAOPReceiver alloc] init];
@@ -406,6 +412,13 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
                                                        action:@selector(orderFrontStandardAboutPanel:)
                                                 keyEquivalent:@""];
     [aboutItem setTarget:NSApp];
+    [applicationMenu addItem:[NSMenuItem separatorItem]];
+
+    NSMenuItem *settingsItem = [applicationMenu addItemWithTitle:@"Settings..."
+                                                          action:@selector(showSettings:)
+                                                   keyEquivalent:@","];
+    [settingsItem setTarget:self];
+    [settingsItem setKeyEquivalentModifierMask:NSCommandKeyMask];
     [applicationMenu addItem:[NSMenuItem separatorItem]];
 
         NSMenuItem *showWindowItem = [applicationMenu addItemWithTitle:@"Show PowerPlay Window"
@@ -443,6 +456,114 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
     [applicationMenu release];
     [applicationMenuItem release];
     [mainMenu release];
+}
+
+- (void)showSettings:(id)sender {
+    (void)sender;
+    if (settingsWindow == nil) {
+        NSRect frame = NSMakeRect(0, 0, 430, 225);
+        settingsWindow = [[NSWindow alloc] initWithContentRect:frame
+            styleMask:(NSTitledWindowMask | NSClosableWindowMask)
+              backing:NSBackingStoreBuffered defer:NO];
+        [settingsWindow setReleasedWhenClosed:NO];
+        [settingsWindow setTitle:@"PowerPlay Settings"];
+        [settingsWindow center];
+
+        NSView *content = [settingsWindow contentView];
+        NSTextField *nameLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(24, 173, 125, 22)];
+        [nameLabel setEditable:NO];
+        [nameLabel setBordered:NO];
+        [nameLabel setDrawsBackground:NO];
+        [nameLabel setStringValue:@"AirPlay name:"];
+        [content addSubview:nameLabel];
+        [nameLabel release];
+
+        advertisedNameField = [[NSTextField alloc] initWithFrame:NSMakeRect(150, 171, 254, 24)];
+        [advertisedNameField setTarget:self];
+        [advertisedNameField setAction:@selector(settingsChanged:)];
+        [advertisedNameField setDelegate:self];
+        [content addSubview:advertisedNameField];
+
+        growlNotificationsButton = [[NSButton alloc] initWithFrame:NSMakeRect(24, 130, 380, 24)];
+        [growlNotificationsButton setButtonType:NSSwitchButton];
+        [growlNotificationsButton setTitle:@"Enable Growl track notifications"];
+        [growlNotificationsButton setTarget:self];
+        [growlNotificationsButton setAction:@selector(settingsChanged:)];
+        [content addSubview:growlNotificationsButton];
+
+        consoleLoggingButton = [[NSButton alloc] initWithFrame:NSMakeRect(24, 94, 380, 24)];
+        [consoleLoggingButton setButtonType:NSSwitchButton];
+        [consoleLoggingButton setTitle:@"Output diagnostic messages to Console"];
+        [consoleLoggingButton setTarget:self];
+        [consoleLoggingButton setAction:@selector(settingsChanged:)];
+        [content addSubview:consoleLoggingButton];
+
+        NSButton *resetButton = [[NSButton alloc] initWithFrame:NSMakeRect(24, 22, 155, 32)];
+        [resetButton setBezelStyle:NSRoundedBezelStyle];
+        [resetButton setTitle:@"Reset to Defaults"];
+        [resetButton setTarget:self];
+        [resetButton setAction:@selector(resetSettingsToDefaults:)];
+        [content addSubview:resetButton];
+        [resetButton release];
+
+        NSButton *doneButton = [[NSButton alloc] initWithFrame:NSMakeRect(324, 22, 80, 32)];
+        [doneButton setBezelStyle:NSRoundedBezelStyle];
+        [doneButton setTitle:@"Done"];
+        [doneButton setTarget:self];
+        [doneButton setAction:@selector(closeSettings:)];
+        [content addSubview:doneButton];
+        [doneButton release];
+    }
+
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    [advertisedNameField setStringValue:[defaults stringForKey:PowerPlayAdvertisedNamePreferenceKey]];
+    [growlNotificationsButton setState:[defaults boolForKey:PowerPlayGrowlNotificationsPreferenceKey] ? NSOnState : NSOffState];
+    [consoleLoggingButton setState:[defaults boolForKey:@"PowerPlayConsoleLoggingEnabled"] ? NSOnState : NSOffState];
+    [NSApp activateIgnoringOtherApps:YES];
+    [settingsWindow makeKeyAndOrderFront:nil];
+}
+
+- (void)settingsChanged:(id)sender {
+    (void)sender;
+    NSString *name = [[advertisedNameField stringValue]
+        stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if ([name length] == 0) name = @"PowerPlay";
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    [defaults setObject:name forKey:PowerPlayAdvertisedNamePreferenceKey];
+    [defaults setBool:[growlNotificationsButton state] == NSOnState
+               forKey:PowerPlayGrowlNotificationsPreferenceKey];
+    [defaults setBool:[consoleLoggingButton state] == NSOnState
+               forKey:@"PowerPlayConsoleLoggingEnabled"];
+    [defaults synchronize];
+    [receiver setAdvertisedName:name];
+    if (![defaults boolForKey:PowerPlayGrowlNotificationsPreferenceKey]) {
+        [NSObject cancelPreviousPerformRequestsWithTarget:self
+                                                 selector:@selector(sendPendingGrowlNotification)
+                                                   object:nil];
+        [pendingGrowlTrack release];
+        pendingGrowlTrack = nil;
+    }
+    [self refreshUI];
+}
+
+- (void)controlTextDidEndEditing:(NSNotification *)notification {
+    if ([notification object] == advertisedNameField) {
+        [self settingsChanged:advertisedNameField];
+    }
+}
+
+- (IBAction)resetSettingsToDefaults:(id)sender {
+    (void)sender;
+    [advertisedNameField setStringValue:@"PowerPlay"];
+    [growlNotificationsButton setState:NSOnState];
+    [consoleLoggingButton setState:NSOffState];
+    [self settingsChanged:nil];
+}
+
+- (IBAction)closeSettings:(id)sender {
+    (void)sender;
+    [self settingsChanged:nil];
+    [settingsWindow orderOut:nil];
 }
 
 - (void)buildUI {
@@ -626,7 +747,13 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
     [notificationImage release];
 
     NSString *trackTitle = [receiver trackName];
-    if ([trackTitle length] == 0) {
+    BOOL growlEnabled = [[NSUserDefaults standardUserDefaults]
+        boolForKey:PowerPlayGrowlNotificationsPreferenceKey];
+    if (!growlEnabled) {
+        [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(sendPendingGrowlNotification) object:nil];
+        [pendingGrowlTrack release];
+        pendingGrowlTrack = nil;
+    } else if ([trackTitle length] == 0) {
         [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(sendPendingGrowlNotification) object:nil];
         [pendingGrowlTrack release];
         pendingGrowlTrack = nil;
@@ -734,7 +861,8 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
 }
 
 - (void)sendPendingGrowlNotification {
-    if (pendingGrowlTrack == nil) {
+    if (pendingGrowlTrack == nil || ![[NSUserDefaults standardUserDefaults]
+        boolForKey:PowerPlayGrowlNotificationsPreferenceKey]) {
         return;
     }
     NSData *artwork = [receiver coverArtData];
@@ -809,6 +937,10 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
     [lastGrowlTrack release];
     [pendingGrowlTrack release];
     [receiver release];
+    [advertisedNameField release];
+    [growlNotificationsButton release];
+    [consoleLoggingButton release];
+    [settingsWindow release];
 }
 
 @end

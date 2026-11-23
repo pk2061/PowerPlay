@@ -1,4 +1,5 @@
 #import "RAOPReceiver.h"
+#import "../App/PowerPlayLogger.h"
 
 #import <sys/socket.h>
 #import <sys/select.h>
@@ -19,6 +20,8 @@
 NSString * const PowerPlayMetadataDidChangeNotification = @"PowerPlayMetadataDidChangeNotification";
 NSString * const PowerPlayVolumeDidChangeNotification = @"PowerPlayVolumeDidChangeNotification";
 NSString * const PowerPlayPlaybackProgressDidChangeNotification = @"PowerPlayPlaybackProgressDidChangeNotification";
+NSString * const PowerPlayAdvertisedNamePreferenceKey = @"PowerPlayAdvertisedName";
+NSString * const PowerPlayGrowlNotificationsPreferenceKey = @"PowerPlayGrowlNotificationsEnabled";
 
 typedef struct bio_st PowerPlayBIO;
 typedef struct rsa_st PowerPlayRSA;
@@ -695,6 +698,7 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
 @interface RAOPReceiver (DACPPrivate)
 - (void)startDACPServiceDiscovery;
 - (void)stopDACPServiceDiscovery;
+- (void)publishBonjourService;
 - (void)sendDACPCommandOnThread:(NSMutableDictionary *)request;
 - (NSDictionary *)performDACPRequest:(NSDictionary *)request method:(NSString *)method path:(NSString *)path contentType:(NSString *)contentType body:(NSData *)body;
 - (void)finishDACPPlaybackCommand:(NSDictionary *)request succeeded:(BOOL)succeeded;
@@ -1174,6 +1178,8 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
     self = [super init];
     if (self != nil) {
         publishedService = nil;
+        publishedTXTRecordData = nil;
+        publishedPort = 0;
         deviceIdentifier = nil;
         dacpServiceBrowser = nil;
         dacpService = nil;
@@ -1269,6 +1275,7 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
         rtpControlSocket = -1;
     }
     [publishedService release];
+    [publishedTXTRecordData release];
     [deviceIdentifier release];
     [dacpIdentifier release];
     [dacpActiveRemote release];
@@ -1344,12 +1351,7 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
 
     [deviceIdentifier release];
     deviceIdentifier = [PowerPlayDeviceIdentifier() copy];
-    NSString *serviceName = [NSString stringWithFormat:@"%@@PowerPlay", deviceIdentifier];
-    publishedService = [[NSNetService alloc] initWithDomain:@"local."
-                                                        type:@"_raop._tcp."
-                                                        name:serviceName
-                                                        port:ntohs(localAddress.sin_port)];
-    [publishedService setDelegate:self];
+    publishedPort = ntohs(localAddress.sin_port);
 
     NSMutableDictionary *txtRecord = [NSMutableDictionary dictionary];
     [txtRecord setObject:[@"1" dataUsingEncoding:NSUTF8StringEncoding] forKey:@"txtvers"];
@@ -1364,10 +1366,40 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
     [txtRecord setObject:[@"UDP" dataUsingEncoding:NSUTF8StringEncoding] forKey:@"tp"];
     [txtRecord setObject:[@"3" dataUsingEncoding:NSUTF8StringEncoding] forKey:@"vn"];
     [txtRecord setObject:[@"220.68" dataUsingEncoding:NSUTF8StringEncoding] forKey:@"vs"];
-    [publishedService setTXTRecordData:[NSNetService dataFromTXTRecordDictionary:txtRecord]];
-    [publishedService publish];
+    [publishedTXTRecordData release];
+    publishedTXTRecordData = [[NSNetService dataFromTXTRecordDictionary:txtRecord] retain];
+    [self publishBonjourService];
+}
 
-    NSLog(@"RAOP: publishing %@ on TCP port %u", serviceName, (unsigned int)ntohs(localAddress.sin_port));
+- (void)publishBonjourService {
+    NSString *advertisedName = [[NSUserDefaults standardUserDefaults]
+        stringForKey:PowerPlayAdvertisedNamePreferenceKey];
+    if ([advertisedName length] == 0) advertisedName = @"PowerPlay";
+    NSString *serviceName = [NSString stringWithFormat:@"%@%@%@", deviceIdentifier, @"@", advertisedName];
+    if (publishedService != nil && [[publishedService name] isEqualToString:serviceName]) return;
+    if (publishedService != nil) {
+        [publishedService stop];
+        [publishedService setDelegate:nil];
+        [publishedService release];
+        publishedService = nil;
+    }
+    publishedService = [[NSNetService alloc] initWithDomain:@"local."
+                                                        type:@"_raop._tcp."
+                                                        name:serviceName
+                                                        port:publishedPort];
+    [publishedService setDelegate:self];
+    [publishedService setTXTRecordData:publishedTXTRecordData];
+    [publishedService publish];
+    NSLog(@"RAOP: publishing %@ on TCP port %u", serviceName, (unsigned int)publishedPort);
+}
+
+- (void)setAdvertisedName:(NSString *)name {
+    NSString *trimmedName = [name stringByTrimmingCharactersInSet:
+        [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if ([trimmedName length] == 0) trimmedName = @"PowerPlay";
+    [[NSUserDefaults standardUserDefaults] setObject:trimmedName
+                                             forKey:PowerPlayAdvertisedNamePreferenceKey];
+    if (publishedService != nil) [self publishBonjourService];
 }
 
 - (void)stopReceiver {

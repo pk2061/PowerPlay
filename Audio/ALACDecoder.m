@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 #import "ALACDecoder.h"
+#import "../App/PowerPlayLogger.h"
 
 typedef struct {
     NSData *packetData;

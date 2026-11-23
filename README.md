@@ -23,19 +23,24 @@ PowerPlay is experimental and has been tested with an iPhone and a Tiger iMac. O
 ### Verified
 - The app launches on the target iMac and publishes a Bonjour `_raop._tcp` service.
 - An iPhone has connected through RTSP negotiation and streamed audible audio on Tiger. A longer run decoded more than 8,000 RTP packets before teardown.
+- Synology Audio Station 5.2 also streams audio on Tiger; playback continues beyond the former 30-second RTSP timeout. iPhone playback remains working as well.
 - The audio path has exercised Apple-Challenge, AES key negotiation, RTP reception and decryption, NTP timing exchange, Apple Lossless decoding, and CoreAudio output.
-- Disconnecting the iPhone returns the app to its waiting state. The user reports that playback timing across pause and resume has improved, though it still needs further validation.
+- Disconnecting the iPhone returns the app to its waiting state.
+- The iPhone's sender name is displayed using the SDP session-information field when no client-name header is sent.
+- Tiger testing confirms the progress bar stays synchronized with playback. Seeking is sender-dependent; this iPhone returns HTTP 404 to the DAAP login needed for seeking, so PowerPlay disables click-to-seek for it.
+- Cover art now appears on the first track; this was verified on the Tiger iMac after fixing artwork that arrived before the track title.
+- Playback timing recovered after rebooting the iPhone. Pause/resume timing should still be exercised during longer sessions.
 - Long track, artist, and album labels scroll successfully on Tiger.
 
 ### Implemented
-- Classic RAOP RTSP session handling and UDP audio, control, and timing sockets.
+- Classic RAOP RTSP session handling and UDP audio, control, and timing sockets, including unencrypted audio streams.
 - Track title, artist, album, and cover-art display; optional Growl notifications; and sender volume mapping.
-- Playback progress with elapsed, total, and remaining time, including RTP-silence-based pause detection when the sender does not send `PAUSE`.
+- Playback progress with elapsed, total, and remaining time; click the progress bar to seek when the sender supports authenticated DACP seeking. Unsupported senders disable seeking without moving the displayed position. RTP silence is used as a pause fallback when the sender does not send `PAUSE`.
 - Horizontally scrolling track, artist, and album labels when text overflows.
 
 ### Limitations
 - Playback timing is an estimate based on sender progress and audio activity. Duration may be unavailable, and a prolonged network interruption can be mistaken for a pause.
-- Sender names depend on an advertised client name or a resolvable hostname; otherwise the UI uses a generic name.
+- Sender names use an advertised client-name header or the SDP session-information field, then fall back to a resolvable hostname or a generic label.
 - Playback controls and protocol edge cases, synchronization, and compatibility across senders require further testing. AirPlay 2 support is not claimed.
 - Tiger/Xcode 2.5 builds and runtime behavior must be checked on the target machine; modern host syntax checks cannot establish Tiger compatibility.
 

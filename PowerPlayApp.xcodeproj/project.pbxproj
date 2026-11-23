@@ -35,6 +35,7 @@
 		3DE22323307D55AD003F84A6 /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = /System/Library/Frameworks/AudioToolbox.framework; sourceTree = "<absolute>"; };
 		3DE22327307D55C0003F84A6 /* CoreServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreServices.framework; path = /System/Library/Frameworks/CoreServices.framework; sourceTree = "<absolute>"; };
 		3DE2232D307D56C7003F84A6 /* AudioUnit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioUnit.framework; path = /System/Library/Frameworks/AudioUnit.framework; sourceTree = "<absolute>"; };
+		AABBCCDDEEFF001122334455 /* PowerPlayLogger.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PowerPlayLogger.h; sourceTree = "<group>"; };
 		8D11070C0486CEB800E47090 /* AirPlayReceiverAppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AirPlayReceiverAppDelegate.h; sourceTree = "<group>"; };
 		8D11070D0486CEB800E47090 /* AirPlayReceiverAppDelegate.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AirPlayReceiverAppDelegate.m; sourceTree = "<group>"; };
 		8D11070E0486CEB800E47090 /* GrowlNotifier.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GrowlNotifier.h; sourceTree = "<group>"; };
@@ -99,6 +100,7 @@
 		29B97315FDCFA39411CA2CEA /* App */ = {
 			isa = PBXGroup;
 			children = (
+				AABBCCDDEEFF001122334455 /* PowerPlayLogger.h */,
 				8D11070C0486CEB800E47090 /* AirPlayReceiverAppDelegate.h */,
 				8D11070D0486CEB800E47090 /* AirPlayReceiverAppDelegate.m */,
 				8D11070E0486CEB800E47090 /* GrowlNotifier.h */,

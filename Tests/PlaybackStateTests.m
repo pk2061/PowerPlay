@@ -20,12 +20,14 @@ extern NSData *PowerPlayAudioPayload(NSData *packet, NSRange payloadRange, BOOL 
 
 @interface TestPlaybackReceiver : RAOPReceiver {
     NSString *lastCommand;
+    NSString *testAdvertisedName;
     NSUInteger commandCount;
 }
 - (void)setTestPlaying:(BOOL)playing packetTime:(double)packetTime referenceTime:(double)referenceTime elapsed:(double)elapsed;
 - (void)setTestConnected:(BOOL)connected;
 - (NSString *)lastCommand;
 - (NSUInteger)commandCount;
+- (NSString *)testAdvertisedName;
 @end
 
 @implementation TestPlaybackReceiver
@@ -47,8 +49,14 @@ extern NSData *PowerPlayAudioPayload(NSData *packet, NSRange payloadRange, BOOL 
 - (NSString *)lastCommand { return lastCommand; }
 - (NSUInteger)commandCount { return commandCount; }
 - (BOOL)canControlSender { return incomingSessionActive; }
+- (void)setAdvertisedName:(NSString *)name {
+    [testAdvertisedName release];
+    testAdvertisedName = [name copy];
+}
+- (NSString *)testAdvertisedName { return testAdvertisedName; }
 - (void)dealloc {
     [lastCommand release];
+    [testAdvertisedName release];
     [super dealloc];
 }
 @end
@@ -364,13 +372,64 @@ static void SendWindowTrackPress(NSWindow *window, unichar character, unsigned s
 int main(void) {
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
     [NSApplication sharedApplication];
+    NSUserDefaults *settingsDefaults = [NSUserDefaults standardUserDefaults];
+    id savedAdvertisedName = [[settingsDefaults objectForKey:PowerPlayAdvertisedNamePreferenceKey] retain];
+    id savedGrowlSetting = [[settingsDefaults objectForKey:PowerPlayGrowlNotificationsPreferenceKey] retain];
+    id savedConsoleSetting = [[settingsDefaults objectForKey:@"PowerPlayConsoleLoggingEnabled"] retain];
+    [settingsDefaults registerDefaults:[NSDictionary dictionaryWithObjectsAndKeys:
+        @"PowerPlay", PowerPlayAdvertisedNamePreferenceKey,
+        [NSNumber numberWithBool:YES], PowerPlayGrowlNotificationsPreferenceKey,
+        [NSNumber numberWithBool:NO], @"PowerPlayConsoleLoggingEnabled", nil]];
     TestPlaybackReceiver *receiver = [[TestPlaybackReceiver alloc] init];
     AirPlayReceiverAppDelegate *delegate = [[AirPlayReceiverAppDelegate alloc] init];
     [delegate setValue:receiver forKey:@"receiver"];
     [delegate buildUI];
+    [delegate installApplicationMenu];
+    [delegate showSettings:nil];
+    NSTextField *settingsName = [delegate valueForKey:@"advertisedNameField"];
+    NSButton *growlSetting = [delegate valueForKey:@"growlNotificationsButton"];
+    NSButton *consoleSetting = [delegate valueForKey:@"consoleLoggingButton"];
+    BOOL passed = Check([[settingsName stringValue] isEqualToString:@"PowerPlay"] &&
+                        [growlSetting state] == NSOnState && [consoleSetting state] == NSOffState,
+                        @"settings window should show PowerPlay, Growl enabled, and Console logging disabled by default");
+    [settingsName setStringValue:@"Studio Receiver"];
+    [growlSetting setState:NSOffState];
+    [consoleSetting setState:NSOnState];
+    [delegate settingsChanged:nil];
+    passed &= Check([[settingsDefaults stringForKey:PowerPlayAdvertisedNamePreferenceKey] isEqualToString:@"Studio Receiver"] &&
+                    ![settingsDefaults boolForKey:PowerPlayGrowlNotificationsPreferenceKey] &&
+                    [settingsDefaults boolForKey:@"PowerPlayConsoleLoggingEnabled"] &&
+                    [[receiver testAdvertisedName] isEqualToString:@"Studio Receiver"],
+                    @"settings changes should persist and update the advertised name");
+    [delegate resetSettingsToDefaults:nil];
+    passed &= Check([[settingsDefaults stringForKey:PowerPlayAdvertisedNamePreferenceKey] isEqualToString:@"PowerPlay"] &&
+                    [settingsDefaults boolForKey:PowerPlayGrowlNotificationsPreferenceKey] &&
+                    ![settingsDefaults boolForKey:@"PowerPlayConsoleLoggingEnabled"],
+                    @"Reset to Defaults should restore all three settings");
+    NSMenu *settingsMenu = [[[NSApp mainMenu] itemAtIndex:0] submenu];
+    BOOL foundSettingsShortcut = NO;
+    NSInteger menuIndex;
+    for (menuIndex = 0; menuIndex < (NSInteger)[settingsMenu numberOfItems]; menuIndex++) {
+        NSMenuItem *menuItem = [settingsMenu itemAtIndex:menuIndex];
+        if ([[menuItem title] isEqualToString:@"Settings..."] &&
+            [[menuItem keyEquivalent] isEqualToString:@","] &&
+            [menuItem keyEquivalentModifierMask] == NSCommandKeyMask) {
+            foundSettingsShortcut = YES;
+        }
+    }
+    passed &= Check(foundSettingsShortcut, @"Settings should be available from Command-comma");
+    [delegate closeSettings:nil];
+    if (savedAdvertisedName != nil) [settingsDefaults setObject:savedAdvertisedName forKey:PowerPlayAdvertisedNamePreferenceKey];
+    else [settingsDefaults removeObjectForKey:PowerPlayAdvertisedNamePreferenceKey];
+    if (savedGrowlSetting != nil) [settingsDefaults setObject:savedGrowlSetting forKey:PowerPlayGrowlNotificationsPreferenceKey];
+    else [settingsDefaults removeObjectForKey:PowerPlayGrowlNotificationsPreferenceKey];
+    if (savedConsoleSetting != nil) [settingsDefaults setObject:savedConsoleSetting forKey:@"PowerPlayConsoleLoggingEnabled"];
+    else [settingsDefaults removeObjectForKey:@"PowerPlayConsoleLoggingEnabled"];
+    [savedAdvertisedName release];
+    [savedGrowlSetting release];
+    [savedConsoleSetting release];
     NSButton *button = [delegate valueForKey:@"playPauseButton"];
     NSTextField *status = [delegate valueForKey:@"statusText"];
-    BOOL passed = YES;
     double now = [[NSDate date] timeIntervalSince1970];
 
     unsigned char clearPacketBytes[20];

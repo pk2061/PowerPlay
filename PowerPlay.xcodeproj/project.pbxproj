@@ -39,6 +39,7 @@
         29B97315FDCFA39411CA2CEA /* App */ = {
             isa = PBXGroup;
             children = (
+                AABBCCDDEEFF001122334455 /* PowerPlayLogger.h */,
                 8D11070C0486CEB800E47090 /* AirPlayReceiverAppDelegate.h */,
                 8D11070D0486CEB800E47090 /* AirPlayReceiverAppDelegate.m */,
                 8D11070E0486CEB800E47090 /* GrowlNotifier.h */,
@@ -264,6 +265,12 @@
             );
         };
 
+        AABBCCDDEEFF001122334455 /* PowerPlayLogger.h */ = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.c.h;
+            path = PowerPlayLogger.h;
+            sourceTree = "<group>";
+        };
         8D11070C0486CEB800E47090 /* AirPlayReceiverAppDelegate.h */ = {
             isa = PBXFileReference;
             lastKnownFileType = sourcecode.c.h;
