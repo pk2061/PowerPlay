@@ -380,7 +380,6 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
         [NSNumber numberWithBool:NO], @"PowerPlayConsoleLoggingEnabled", nil];
     [[NSUserDefaults standardUserDefaults] registerDefaults:defaultSettings];
     NSLog(@"PowerPlay: applicationDidFinishLaunching");
-    [self installApplicationMenu];
     receiver = [[RAOPReceiver alloc] init];
     [[NSNotificationCenter defaultCenter] addObserver:self
                                                selector:@selector(receiverMetadataDidChange:)
@@ -401,62 +400,6 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
     [receiver startReceiver];
 }
 
-- (void)installApplicationMenu {
-    NSMenu *mainMenu = [[NSMenu alloc] initWithTitle:@"MainMenu"];
-    NSMenuItem *applicationMenuItem = [[NSMenuItem alloc] initWithTitle:@"PowerPlay"
-                                                               action:nil
-                                                        keyEquivalent:@""];
-    NSMenu *applicationMenu = [[NSMenu alloc] initWithTitle:@"PowerPlay"];
-
-    NSMenuItem *aboutItem = [applicationMenu addItemWithTitle:@"About PowerPlay"
-                                                       action:@selector(orderFrontStandardAboutPanel:)
-                                                keyEquivalent:@""];
-    [aboutItem setTarget:NSApp];
-    [applicationMenu addItem:[NSMenuItem separatorItem]];
-
-    NSMenuItem *settingsItem = [applicationMenu addItemWithTitle:@"Settings..."
-                                                          action:@selector(showSettings:)
-                                                   keyEquivalent:@","];
-    [settingsItem setTarget:self];
-    [settingsItem setKeyEquivalentModifierMask:NSCommandKeyMask];
-    [applicationMenu addItem:[NSMenuItem separatorItem]];
-
-        NSMenuItem *showWindowItem = [applicationMenu addItemWithTitle:@"Show PowerPlay Window"
-                                       action:@selector(showMainWindow:)
-                                   keyEquivalent:@""];
-        [showWindowItem setTarget:self];
-        [applicationMenu addItem:[NSMenuItem separatorItem]];
-
-    NSMenuItem *hideItem = [applicationMenu addItemWithTitle:@"Hide PowerPlay"
-                                                      action:@selector(hide:)
-                                               keyEquivalent:@"h"];
-    [hideItem setTarget:NSApp];
-
-    NSMenuItem *hideOthersItem = [applicationMenu addItemWithTitle:@"Hide Others"
-                                                           action:@selector(hideOtherApplications:)
-                                                    keyEquivalent:@"h"];
-    [hideOthersItem setTarget:NSApp];
-    [hideOthersItem setKeyEquivalentModifierMask:(NSCommandKeyMask | NSAlternateKeyMask)];
-
-    NSMenuItem *showAllItem = [applicationMenu addItemWithTitle:@"Show All"
-                                                         action:@selector(unhideAllApplications:)
-                                                  keyEquivalent:@""];
-    [showAllItem setTarget:NSApp];
-    [applicationMenu addItem:[NSMenuItem separatorItem]];
-
-    NSMenuItem *quitItem = [applicationMenu addItemWithTitle:@"Quit PowerPlay"
-                                                      action:@selector(terminate:)
-                                               keyEquivalent:@"q"];
-    [quitItem setTarget:NSApp];
-
-    [applicationMenuItem setSubmenu:applicationMenu];
-    [mainMenu addItem:applicationMenuItem];
-    [NSApp setMainMenu:mainMenu];
-
-    [applicationMenu release];
-    [applicationMenuItem release];
-    [mainMenu release];
-}
 
 - (void)showSettings:(id)sender {
     (void)sender;

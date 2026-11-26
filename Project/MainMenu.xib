@@ -23,6 +23,19 @@
                                 </connections>
                             </menuItem>
                             <menuItem isSeparatorItem="YES" id="61"/>
+                            <menuItem title="Settings..." keyEquivalent="," id="72">
+                                <modifierMask key="keyEquivalentModifierMask" command="YES"/>
+                                <connections>
+                                    <action selector="showSettings:" target="9" id="73"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem isSeparatorItem="YES" id="74"/>
+                            <menuItem title="Show PowerPlay Window" id="75">
+                                <connections>
+                                    <action selector="showMainWindow:" target="9" id="76"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem isSeparatorItem="YES" id="77"/>
                             <menuItem title="Hide PowerPlay" keyEquivalent="h" id="62">
                                 <connections>
                                     <action selector="hide:" target="-2" id="63"/>

@@ -35,7 +35,6 @@
     NSTimer *playbackRefreshTimer;
 }
 
-- (void)installApplicationMenu;
 - (void)buildUI;
 - (void)refreshUI;
 - (void)refreshPlaybackProgress:(NSTimer *)timer;
