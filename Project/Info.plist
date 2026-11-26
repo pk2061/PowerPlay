@@ -28,5 +28,7 @@
     <string>10.4</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
+    <key>NSMainNibFile</key>
+    <string>MainMenu</string>
 </dict>
 </plist>
