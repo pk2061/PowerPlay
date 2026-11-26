@@ -219,8 +219,6 @@
 			<key>Layout</key>
 			<array>
 				<dict>
-					<key>BecomeActive</key>
-					<true/>
 					<key>ContentConfiguration</key>
 					<dict>
 						<key>PBXBottomSmartGroupGIDs</key>
@@ -257,20 +255,30 @@
 							<key>PBXSmartGroupTreeModuleOutlineStateExpansionKey</key>
 							<array>
 								<string>29B97314FDCFA39411CA2CEA</string>
+								<string>29B97315FDCFA39411CA2CEA</string>
+								<string>29B97316FDCFA39411CA2CEA</string>
+								<string>29B97317FDCFA39411CA2CEA</string>
+								<string>29B97318FDCFA39411CA2CEA</string>
+								<string>29B9731AFDCFA39411CA2CEA</string>
+								<string>29B9731BFDCFA39411CA2CEA</string>
 								<string>8D1107440486CEB800E47090</string>
 								<string>8D11072F0486CEB800E47090</string>
+								<string>3DF897F330B82E60005D8B47</string>
 								<string>3DE2230F307D54DE003F84A6</string>
 								<string>1C37FBAC04509CD000000102</string>
-								<string>1C37FABC05509CD000000102</string>
+								<string>3DF8980930B83501005D8B47</string>
+								<string>3DF8980A30B83501005D8B47</string>
+								<string>1C37FAAC04509CD000000102</string>
+								<string>1C08E77C0454961000C914BD</string>
+								<string>E2644B35053B69B200211256</string>
 								<string>1CC0EA4004350EF90044410B</string>
-								<string>1CC0EA4004350EF90041110B</string>
 							</array>
 							<key>PBXSmartGroupTreeModuleOutlineStateSelectionKey</key>
 							<array>
 								<array>
-									<integer>15</integer>
-									<integer>14</integer>
-									<integer>13</integer>
+									<integer>35</integer>
+									<integer>34</integer>
+									<integer>33</integer>
 									<integer>0</integer>
 								</array>
 							</array>
@@ -294,7 +302,7 @@
 							<real>350</real>
 						</array>
 						<key>RubberWindowFrame</key>
-						<string>30 130 913 616 0 0 1024 746 </string>
+						<string>34 130 913 616 0 0 1024 746 </string>
 					</dict>
 					<key>Module</key>
 					<string>PBXSmartGroupTreeModule</string>
@@ -331,7 +339,7 @@
 								<key>Frame</key>
 								<string>{{0, 0}, {541, 0}}</string>
 								<key>RubberWindowFrame</key>
-								<string>30 130 913 616 0 0 1024 746 </string>
+								<string>34 130 913 616 0 0 1024 746 </string>
 							</dict>
 							<key>Module</key>
 							<string>PBXNavigatorGroup</string>
@@ -339,6 +347,8 @@
 							<string>0pt</string>
 						</dict>
 						<dict>
+							<key>BecomeActive</key>
+							<true/>
 							<key>ContentConfiguration</key>
 							<dict>
 								<key>PBXProjectModuleGUID</key>
@@ -351,7 +361,7 @@
 								<key>Frame</key>
 								<string>{{0, 5}, {541, 570}}</string>
 								<key>RubberWindowFrame</key>
-								<string>30 130 913 616 0 0 1024 746 </string>
+								<string>34 130 913 616 0 0 1024 746 </string>
 							</dict>
 							<key>Module</key>
 							<string>XCDetailModule</string>
@@ -375,9 +385,9 @@
 			</array>
 			<key>TableOfContents</key>
 			<array>
-				<string>3D0A5F0730962AFC00B6258B</string>
+				<string>3DF897F430B82E74005D8B47</string>
 				<string>1CE0B1FE06471DED0097A5F4</string>
-				<string>3D0A5F0830962AFC00B6258B</string>
+				<string>3DF897F530B82E74005D8B47</string>
 				<string>1CE0B20306471E060097A5F4</string>
 				<string>1CE0B20506471E060097A5F4</string>
 			</array>
@@ -512,11 +522,11 @@
 	<key>WindowOrderList</key>
 	<array>
 		<string>3DDA0C6A3070304700C1E62F</string>
-		<string>/Users/jan/Documents/Programieren/powerplay/PowerPlay/PowerPlayApp.xcodeproj</string>
 		<string>1C0AD2B3069F1EA900FABCE6</string>
+		<string>/Users/jan/Documents/Programieren/PowerPlay/PowerPlayApp.xcodeproj</string>
 	</array>
 	<key>WindowString</key>
-	<string>30 130 913 616 0 0 1024 746 </string>
+	<string>34 130 913 616 0 0 1024 746 </string>
 	<key>WindowTools</key>
 	<array>
 		<dict>
@@ -544,14 +554,14 @@
 							<key>GeometryConfiguration</key>
 							<dict>
 								<key>Frame</key>
-								<string>{{0, 0}, {926, 255}}</string>
+								<string>{{0, 0}, {914, 214}}</string>
 								<key>RubberWindowFrame</key>
-								<string>72 144 926 537 0 0 1024 746 </string>
+								<string>62 123 914 496 0 0 1024 746 </string>
 							</dict>
 							<key>Module</key>
 							<string>PBXNavigatorGroup</string>
 							<key>Proportion</key>
-							<string>255pt</string>
+							<string>214pt</string>
 						</dict>
 						<dict>
 							<key>ContentConfiguration</key>
@@ -568,9 +578,9 @@
 							<key>GeometryConfiguration</key>
 							<dict>
 								<key>Frame</key>
-								<string>{{0, 260}, {926, 236}}</string>
+								<string>{{0, 219}, {914, 236}}</string>
 								<key>RubberWindowFrame</key>
-								<string>72 144 926 537 0 0 1024 746 </string>
+								<string>62 123 914 496 0 0 1024 746 </string>
 							</dict>
 							<key>Module</key>
 							<string>PBXBuildResultsModule</string>
@@ -579,7 +589,7 @@
 						</dict>
 					</array>
 					<key>Proportion</key>
-					<string>496pt</string>
+					<string>455pt</string>
 				</dict>
 			</array>
 			<key>Name</key>
@@ -593,14 +603,14 @@
 			<key>TableOfContents</key>
 			<array>
 				<string>3DDA0C6A3070304700C1E62F</string>
-				<string>3D0A5F0930962AFC00B6258B</string>
+				<string>3DF8980B30B83501005D8B47</string>
 				<string>1CD0528F0623707200166675</string>
 				<string>XCMainBuildResultsModuleGUID</string>
 			</array>
 			<key>ToolbarConfiguration</key>
 			<string>xcode.toolbar.config.build</string>
 			<key>WindowString</key>
-			<string>72 144 926 537 0 0 1024 746 </string>
+			<string>62 123 914 496 0 0 1024 746 </string>
 			<key>WindowToolGUID</key>
 			<string>3DDA0C6A3070304700C1E62F</string>
 			<key>WindowToolIsVisible</key>
@@ -948,9 +958,9 @@
 			<key>TableOfContents</key>
 			<array>
 				<string>1C0AD2B3069F1EA900FABCE6</string>
-				<string>3D0A5F0A30962AFC00B6258B</string>
+				<string>3DF897F630B82E75005D8B47</string>
 				<string>1CD0528B0623707200166675</string>
-				<string>3D0A5F0B30962AFC00B6258B</string>
+				<string>3DF897F730B82E75005D8B47</string>
 			</array>
 			<key>ToolbarConfiguration</key>
 			<string>xcode.toolbar.config.run</string>

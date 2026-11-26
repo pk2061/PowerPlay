@@ -63,6 +63,18 @@
 					PBXFileDataSource_Target_ColumnID,
 				);
 			};
+			PBXConfiguration.PBXFileTableDataSource3.PBXFindDataSource = {
+				PBXFileTableDataSourceColumnSortingDirectionKey = "-1";
+				PBXFileTableDataSourceColumnSortingKey = PBXFindDataSource_LocationID;
+				PBXFileTableDataSourceColumnWidthsKey = (
+					200,
+					316.2085,
+				);
+				PBXFileTableDataSourceColumnsKey = (
+					PBXFindDataSource_MessageID,
+					PBXFindDataSource_LocationID,
+				);
+			};
 			PBXConfiguration.PBXFileTableDataSource3.PBXSymbolsDataSource = {
 				PBXFileTableDataSourceColumnSortingDirectionKey = "-1";
 				PBXFileTableDataSourceColumnSortingKey = PBXSymbolsDataSource_SymbolNameID;
@@ -101,8 +113,8 @@
 					PBXFileDataSource_Warnings_ColumnID,
 				);
 			};
-			PBXPerProjectTemplateStateSaveDate = 815147761;
-			PBXWorkspaceStateSaveDate = 815147761;
+			PBXPerProjectTemplateStateSaveDate = 817376863;
+			PBXWorkspaceStateSaveDate = 817376863;
 		};
 		sourceControlManager = 3DDA0C6430702C9E00C1E62F /* Source Control */;
 		userBuildSettings = {
@@ -152,9 +164,9 @@
 	};
 	8D11070C0486CEB800E47090 /* AirPlayReceiverAppDelegate.h */ = {
 		uiCtxt = {
-			sepNavIntBoundsRect = "{{0, 0}, {857, 448}}";
-			sepNavSelRange = "{98, 75}";
-			sepNavVisRect = "{{0, 0}, {857, 191}}";
+			sepNavIntBoundsRect = "{{0, 0}, {867, 798}}";
+			sepNavSelRange = "{1634, 0}";
+			sepNavVisRect = "{{0, 0}, {867, 182}}";
 			sepNavWindowFrame = "{{125, 110}, {578, 511}}";
 		};
 	};
@@ -208,6 +220,14 @@
 			sepNavIntBoundsRect = "{{0, 0}, {1058, 6454}}";
 			sepNavSelRange = "{16128, 0}";
 			sepNavVisRect = "{{0, 1464}, {879, 223}}";
+		};
+	};
+	8D11071B0486CEB800E47090 /* Info.plist */ = {
+		uiCtxt = {
+			sepNavIntBoundsRect = "{{0, 0}, {900, 501}}";
+			sepNavSelRange = "{0, 0}";
+			sepNavVisRect = "{{0, 0}, {900, 501}}";
+			sepNavWindowFrame = "{{15, 111}, {945, 630}}";
 		};
 	};
 	8D1107260486CEB800E47090 /* PowerPlay */ = {
