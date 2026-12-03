@@ -238,3 +238,19 @@ Latest pushed commit: `9551ee7` (`Answer RAOP Apple-Challenge requests`). Earlie
 - Host tests: playback/seek regressions, unencrypted payload checks, audio prebuffer tests, and receiver memory/timeout socket tests passed. Project-wide syntax check passes with the existing modern-SDK Bonjour delegate warning. Tiger build/runtime is confirmed by the user for both senders.
 - Seeking remains unavailable on this iPhone: its DACP login route returned HTTP 404, so the progress bar stays synchronized and disables clicking rather than optimistically jumping. Other senders may seek if they support authenticated DAAP `setproperty`.
 - Current pushed source is clean; only the accumulated local `README.md` and `RESUME.md` edits remain uncommitted.
+
+## Current Handoff - 2026-11-23 (Settings verified)
+- Latest pushed commit: `ea9d70e` (`Fix Tiger settings delegate compatibility`), on `main` and matching `origin/main`.
+- The Settings window provides a persistent Bonjour advertised name, Growl notifications toggle, console logging toggle, and Reset to Defaults. The Settings menu item uses Command-comma. The receiver republishes its Bonjour service when the advertised name changes.
+- The initial Tiger build failed because that SDK does not declare `NSTextFieldDelegate`. The app delegate no longer formally conforms to that protocol; the text-field callback remains assigned using the legacy id-based delegate API. The fix is pushed in `ea9d70e`.
+- Host playback/settings regression tests pass, including defaults, persistence, reset, advertised-name update, and the menu shortcut. Project files and `Project/Info.plist` passed `plutil -lint`. The host compiler still reports the existing `NSNetServiceBrowser` delegate warning.
+- The user confirms the app builds on Tiger and the Settings window and options work as intended. No follow-up work is pending.
+- Worktree was clean after the latest push. Ask what the user wants to tackle next when resuming.
+
+## Current Handoff - 2026-12-03 (application menu fix)
+- Latest pushed commit: `49fcdd5` (`Fix PowerPlay application menu visibility`), on `main` and matching `origin/main`.
+- The rebuilt Tiger app had a menu problem: the system application-menu item was empty while a second normal-weight `PowerPlay` item contained the submenu. The active `PowerPlayApp.xcodeproj` was using the source XIB, `NSMainNibFile`, and project resource references inconsistently with the programmatic menu approach.
+- The menu is now programmatic on launch. It attaches the complete submenu to the existing first/main application-menu item, or creates that item if no nib supplied a main menu, preventing a duplicate `PowerPlay` entry.
+- `Project/Info.plist` no longer names `MainMenu` as `NSMainNibFile`, and the obsolete `Project/MainMenu.xib` resource was removed from `PowerPlayApp.xcodeproj`. The separate `Project/MainMenu.xib` source file remains in the repository but is no longer an active target resource.
+- Host validation passed: `./Project/build.sh`, `plutil -lint` for both Xcode projects and `Project/Info.plist`, and `git diff --check`.
+- Tiger/Xcode 2.5 runtime verification is still pending. Rebuild `PowerPlayApp.xcodeproj` after a clean checkout, then confirm there is exactly one bold `PowerPlay` item next to the Apple menu and that About, Settings, Show Window, Hide, Hide Others, Show All, and Quit appear in its submenu.
