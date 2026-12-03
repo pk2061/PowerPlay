@@ -250,8 +250,14 @@ Latest pushed commit: `9551ee7` (`Answer RAOP Apple-Challenge requests`). Earlie
 ## Current Handoff - 2026-12-03 (application menu fix)
 - Latest pushed commit: `49fcdd5` (`Fix PowerPlay application menu visibility`), on `main` and matching `origin/main`.
 - The rebuilt Tiger app had a menu problem: the system application-menu item was empty while a second normal-weight `PowerPlay` item contained the submenu. The active `PowerPlayApp.xcodeproj` was using the source XIB, `NSMainNibFile`, and project resource references inconsistently with the programmatic menu approach.
-- The menu is now programmatic on launch. It attaches the complete submenu to the existing first/main application-menu item, or creates that item if no nib supplied a main menu, preventing a duplicate `PowerPlay` entry.
+- The menu is now programmatic on launch. It attaches the complete submenu to the existing first/main application-menu item, or creates that item if no nib supplied a main menu. The user later confirmed this alone did not prevent the duplicate menu on Tiger.
 - `Project/Info.plist` no longer names `MainMenu` as `NSMainNibFile`, and the obsolete `Project/MainMenu.xib` resource was removed from `PowerPlayApp.xcodeproj`. The separate `Project/MainMenu.xib` source file remains in the repository but is no longer an active target resource.
 - Host validation passed: `./Project/build.sh`, `plutil -lint` for both Xcode projects and `Project/Info.plist`, and `git diff --check`.
 - Tiger/Xcode 2.5 runtime verification is still pending. Rebuild `PowerPlayApp.xcodeproj` after a clean checkout, then confirm there is exactly one bold `PowerPlay` item next to the Apple menu and that About, Settings, Show Window, Hide, Hide Others, Show All, and Quit appear in its submenu.
 - Follow-up: `PowerPlayApp.xcodeproj/project.pbxproj` declared `objectVersion = 42` despite its Xcode 2.5 compatibility setting. It now uses `objectVersion = 39`, matching the other Xcode 2.5 project in the repository. `plutil -lint` passes; this host has no active full Xcode installation, so opening the project with Xcode 2.5 remains to be confirmed on the Tiger machine.
+
+## Current Handoff - 2026-12-03 (Tiger menu registration)
+- The user rebuilt on Tiger and reported that the bold application menu is still empty and a second normal-weight `PowerPlay` menu holds the items.
+- The menu installer now registers its submenu with AppKit using the guarded, undocumented `setAppleMenu:` selector needed on older macOS releases. This registration is separate from attaching the submenu to the first main-menu item. It logs if the selector is unavailable.
+- Host syntax validation and playback/menu regression tests passed. The test verifies registration and reuse of the first menu item; it does not simulate Tiger's native menu bar.
+- Tiger runtime verification remains necessary: rebuild the updated source and verify the single bold menu, all actions and shortcuts.

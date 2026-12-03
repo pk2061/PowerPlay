@@ -454,6 +454,13 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
     [applicationMenu addItem:item];
 
     [applicationMenuItem setSubmenu:applicationMenu];
+    // Tiger requires explicit registration of the application menu.
+    SEL registerMenu = NSSelectorFromString(@"setAppleMenu:");
+    if ([NSApp respondsToSelector:registerMenu]) {
+        [NSApp performSelector:registerMenu withObject:applicationMenu];
+    } else {
+        NSLog(@"PowerPlay: legacy application-menu registration is unavailable");
+    }
     NSLog(@"PowerPlay: installed application menu on first main-menu item");
 }
 

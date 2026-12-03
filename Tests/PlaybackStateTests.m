@@ -18,6 +18,18 @@ extern NSData *PowerPlayAudioPayload(NSData *packet, NSRange payloadRange, BOOL 
 - (BOOL)isSeekEnabled;
 @end
 
+@interface TestPlaybackApplication : NSApplication {
+    NSMenu *registeredApplicationMenu;
+}
+- (void)setAppleMenu:(NSMenu *)menu;
+- (NSMenu *)registeredApplicationMenu;
+@end
+
+@implementation TestPlaybackApplication
+- (void)setAppleMenu:(NSMenu *)menu { registeredApplicationMenu = menu; }
+- (NSMenu *)registeredApplicationMenu { return registeredApplicationMenu; }
+@end
+
 @interface TestPlaybackReceiver : RAOPReceiver {
     NSString *lastCommand;
     NSString *testAdvertisedName;
@@ -371,7 +383,7 @@ static void SendWindowTrackPress(NSWindow *window, unichar character, unsigned s
 
 int main(void) {
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
-    [NSApplication sharedApplication];
+    TestPlaybackApplication *application = [TestPlaybackApplication sharedApplication];
     NSUserDefaults *settingsDefaults = [NSUserDefaults standardUserDefaults];
     id savedAdvertisedName = [[settingsDefaults objectForKey:PowerPlayAdvertisedNamePreferenceKey] retain];
     id savedGrowlSetting = [[settingsDefaults objectForKey:PowerPlayGrowlNotificationsPreferenceKey] retain];
@@ -385,11 +397,21 @@ int main(void) {
     [delegate setValue:receiver forKey:@"receiver"];
     [delegate buildUI];
     [delegate installApplicationMenu];
+    NSMenu *mainMenu = [application mainMenu];
+    NSMenuItem *appMenuItem = [mainMenu itemAtIndex:0];
+    BOOL passed = Check([application registeredApplicationMenu] == [appMenuItem submenu],
+                        @"application submenu should be registered with AppKit");
+    NSInteger mainMenuCount = [mainMenu numberOfItems];
+    [delegate installApplicationMenu];
+    passed &= Check([mainMenu numberOfItems] == mainMenuCount &&
+                    [mainMenu itemAtIndex:0] == appMenuItem &&
+                    [application registeredApplicationMenu] == [appMenuItem submenu],
+                    @"reinstalling the application menu should reuse and register the existing item");
     [delegate showSettings:nil];
     NSTextField *settingsName = [delegate valueForKey:@"advertisedNameField"];
     NSButton *growlSetting = [delegate valueForKey:@"growlNotificationsButton"];
     NSButton *consoleSetting = [delegate valueForKey:@"consoleLoggingButton"];
-    BOOL passed = Check([[settingsName stringValue] isEqualToString:@"PowerPlay"] &&
+    passed &= Check([[settingsName stringValue] isEqualToString:@"PowerPlay"] &&
                         [growlSetting state] == NSOnState && [consoleSetting state] == NSOffState,
                         @"settings window should show PowerPlay, Growl enabled, and Console logging disabled by default");
     [settingsName setStringValue:@"Studio Receiver"];
