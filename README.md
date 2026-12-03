@@ -19,6 +19,7 @@ The project remains a prototype rather than a turnkey streaming product. It aims
 ## Current status
 
 PowerPlay is experimental and has been tested with an iPhone and a Tiger iMac. Other senders, system configurations, and long-running use need further testing.
+Version 0.75 is being prepared as an experimental release; the final build must still be verified on Tiger before publishing.
 
 ### Verified
 - The app launches on the target iMac and publishes a Bonjour `_raop._tcp` service.

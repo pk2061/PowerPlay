@@ -1,6 +1,6 @@
 # PowerPlay Release Checklist
 
-Use this checklist before creating a tagged release or publishing a more complete receiver build.
+Use this checklist before publishing the experimental 0.75 release. Build and verify the exact revision that will be tagged; previous Tiger tests do not replace testing the final build.
 
 ## Core project health
 
@@ -12,6 +12,7 @@ Use this checklist before creating a tagged release or publishing a more complet
 ## App functionality
 
 - [ ] Confirm the app launches without runtime crashes in the expected target environment.
+- [ ] Check the application menu, updated icon, time label, and transport-button layout on Tiger.
 - [ ] Verify Bonjour discovery logic is still in place and usable for AirPlay sources.
 - [ ] Verify RTSP negotiation and session setup remain coherent.
 - [ ] Verify RTP packet handling and ALAC decode boundaries are still aligned with the sender model.
@@ -25,6 +26,9 @@ Use this checklist before creating a tagged release or publishing a more complet
 ## Legacy compatibility
 
 - [ ] Confirm target OS compatibility matches the intended Tiger-era constraints.
+- [ ] Build the Release configuration using `PowerPlayApp.xcodeproj` and Xcode 2.5 on Tiger.
+- [ ] Check the built executable's architectures with `lipo -info PowerPlay.app/Contents/MacOS/PowerPlay`; verify both PowerPC and Intel if advertising a universal build.
+- [ ] Inspect linked libraries with `otool -L PowerPlay.app/Contents/MacOS/PowerPlay` and confirm they are available on the target system.
 - [ ] Confirm Objective-C code remains compatible with the selected toolchain.
 - [ ] Check for deprecated APIs or build warnings that block compatibility.
 - [ ] Confirm non-ARC usage remains consistent with the legacy target if required.
@@ -32,16 +36,19 @@ Use this checklist before creating a tagged release or publishing a more complet
 ## Packaging
 
 - [ ] Confirm the app name is PowerPlay across the main window, plist metadata, and docs.
-- [ ] Verify the final bundle metadata and nib files are present.
+- [ ] Verify the built `Info.plist` reports version `0.75`, and the About panel displays the expected version.
+- [ ] Verify `PowerPlay.icns` and `RAOPPrivateKey.pem` are present in the built app's `Contents/Resources`; the app creates its menu programmatically and does not require a main nib.
+- [ ] Include `LICENSE` and `Project/THIRD_PARTY_NOTICES.md` in the downloadable package alongside `PowerPlay.app`.
 - [ ] Confirm any generated or local artifacts are excluded from the release bundle if appropriate.
-- [ ] Add or update any relevant release notes for the current milestone.
+- [ ] Create a ZIP or disk image, extract or mount it on Tiger, and launch the packaged app to confirm the package works.
+- [ ] Prepare release notes describing the tested system and senders, installation, and known limitations from the README.
 
 ## Final release steps
 
 - [ ] Run the final validation command(s).
 - [ ] Review the git diff before tagging.
-- [ ] Create the release tag.
-- [ ] Push the code, tag, and release notes to GitHub.
+- [ ] Create tag `v0.75` at the verified revision and push the code and tag.
+- [ ] Create a GitHub pre-release for `v0.75`, attach the tested package, and publish the release notes.
 - [ ] Archive screenshots or short demo notes if needed for visibility.
 
 ## Suggested next release criteria
