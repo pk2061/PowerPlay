@@ -267,3 +267,10 @@ Latest pushed commit: `9551ee7` (`Answer RAOP Apple-Challenge requests`). Earlie
 - Menu installation now runs in `applicationWillFinishLaunching:` instead of `applicationDidFinishLaunching:`, before AppKit completes launch. The guarded Tiger application-menu registration remains in place.
 - The host syntax check and playback/menu tests pass. The launch lifecycle regression fails against the old installer and passes with the change, but does not reproduce Tiger's native menu bar.
 - After updating and rebuilding the Tiger checkout, verify that the empty item is gone and the `PowerPlay` menu and its actions still work.
+
+## Current Handoff - 2026-12-03 (GUI layout)
+- The user confirmed that the application menu now displays correctly on Tiger after `550c128`. Individual menu actions were not separately reported as tested.
+- GUI changes were pushed in `6bb046e` (`Improve playback control layout`). The total/remaining time text is left-aligned beside the progress bar, the transport buttons are shifted left and slightly enlarged, and their glyphs are centered.
+- The circular button drawing is scaled by 8% to enlarge the native bezel on Tiger; the original button actions, keyboard shortcuts, and time-display toggle remain in place.
+- Host syntax and playback/layout regression tests passed, and the updated layout was visually inspected on the development Mac. Tiger appearance and behavior after `6bb046e` are not yet verified.
+- Next: update and rebuild `PowerPlayApp.xcodeproj` on Tiger, then check time-label spacing, button size and glyph alignment, and the transport controls. Earlier handoffs are historical and may contain outdated status.
