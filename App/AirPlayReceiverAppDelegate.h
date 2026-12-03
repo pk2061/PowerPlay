@@ -36,6 +36,7 @@
 }
 
 - (void)buildUI;
+- (void)installApplicationMenu;
 - (void)refreshUI;
 - (void)refreshPlaybackProgress:(NSTimer *)timer;
 - (void)showSettings:(id)sender;
