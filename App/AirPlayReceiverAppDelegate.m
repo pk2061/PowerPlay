@@ -21,34 +21,53 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
 
     NSBezierPath *triangle = [NSBezierPath bezierPath];
     if (buttonType == PowerPlayPlayButton) {
-        [triangle moveToPoint:NSMakePoint(7, 3)];
-        [triangle lineToPoint:NSMakePoint(7, 19)];
-        [triangle lineToPoint:NSMakePoint(19, 11)];
+        [triangle moveToPoint:NSMakePoint(5, 3)];
+        [triangle lineToPoint:NSMakePoint(5, 19)];
+        [triangle lineToPoint:NSMakePoint(17, 11)];
         [triangle closePath];
         [triangle fill];
     } else if (buttonType == PowerPlayPreviousButton) {
         NSRectFill(NSMakeRect(4, 5, 2, 12));
-        [triangle moveToPoint:NSMakePoint(16, 3)];
-        [triangle lineToPoint:NSMakePoint(16, 19)];
+        [triangle moveToPoint:NSMakePoint(18, 3)];
+        [triangle lineToPoint:NSMakePoint(18, 19)];
         [triangle lineToPoint:NSMakePoint(6, 11)];
         [triangle closePath];
         [triangle fill];
     } else if (buttonType == PowerPlayNextButton) {
-        [triangle moveToPoint:NSMakePoint(6, 3)];
-        [triangle lineToPoint:NSMakePoint(6, 19)];
+        [triangle moveToPoint:NSMakePoint(4, 3)];
+        [triangle lineToPoint:NSMakePoint(4, 19)];
         [triangle lineToPoint:NSMakePoint(16, 11)];
         [triangle closePath];
         [triangle fill];
-        NSRectFill(NSMakeRect(17, 5, 2, 12));
+        NSRectFill(NSMakeRect(16, 5, 2, 12));
     } else {
         NSRectFill(NSMakeRect(6, 5, 4, 12));
-        NSRectFill(NSMakeRect(13, 5, 4, 12));
+        NSRectFill(NSMakeRect(12, 5, 4, 12));
     }
 
     [image unlockFocus];
     images[buttonType] = image;
     return image;
 }
+
+@interface PowerPlayTransportButton : NSButton
+@end
+
+@implementation PowerPlayTransportButton
+- (void)drawRect:(NSRect)dirtyRect {
+    (void)dirtyRect;
+    NSRect bounds = [self bounds];
+    NSAffineTransform *transform = [NSAffineTransform transform];
+    [transform translateXBy:NSMidX(bounds) yBy:NSMidY(bounds)];
+    // Scale the native circular bezel, which does not fill the button frame on Tiger.
+    [transform scaleBy:1.08];
+    [transform translateXBy:-NSMidX(bounds) yBy:-NSMidY(bounds)];
+    [NSGraphicsContext saveGraphicsState];
+    [transform concat];
+    [super drawRect:bounds];
+    [NSGraphicsContext restoreGraphicsState];
+}
+@end
 
 @interface PowerPlayTransportWindow : NSWindow {
     NSButton *previousTrackButton;
@@ -674,7 +693,7 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
     [playbackTimeText setDrawsBackground:NO];
     [playbackTimeText setFont:[NSFont systemFontOfSize:10]];
     [playbackTimeText setTextColor:[NSColor blackColor]];
-    [playbackTimeText setAlignment:NSRightTextAlignment];
+    [playbackTimeText setAlignment:NSLeftTextAlignment];
     [[playbackTimeText cell] setWraps:NO];
     [[playbackTimeText cell] setScrollable:YES];
     [playbackTimeText setTarget:self];
@@ -707,7 +726,7 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
     [volumeSlider setAction:@selector(changeVolume:)];
     [content addSubview:volumeSlider];
 
-    prevButton = [[NSButton alloc] initWithFrame:NSMakeRect(287, 49, 46, 46)];
+    prevButton = [[PowerPlayTransportButton alloc] initWithFrame:NSMakeRect(251, 48, 48, 48)];
     [prevButton setBezelStyle:NSCircularBezelStyle];
     [prevButton setImage:PowerPlayTransportButtonImage(PowerPlayPreviousButton)];
     [prevButton setImagePosition:NSImageOnly];
@@ -716,7 +735,7 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
     [prevButton setAction:@selector(previousTrack:)];
     [content addSubview:prevButton];
 
-    playPauseButton = [[NSButton alloc] initWithFrame:NSMakeRect(347, 49, 46, 46)];
+    playPauseButton = [[PowerPlayTransportButton alloc] initWithFrame:NSMakeRect(311, 48, 48, 48)];
     [playPauseButton setBezelStyle:NSCircularBezelStyle];
     [playPauseButton setImage:PowerPlayTransportButtonImage(PowerPlayPlayButton)];
     [playPauseButton setImagePosition:NSImageOnly];
@@ -727,7 +746,7 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
     [playPauseButton setKeyEquivalentModifierMask:0];
     [content addSubview:playPauseButton];
 
-    nextButton = [[NSButton alloc] initWithFrame:NSMakeRect(407, 49, 46, 46)];
+    nextButton = [[PowerPlayTransportButton alloc] initWithFrame:NSMakeRect(371, 48, 48, 48)];
     [nextButton setBezelStyle:NSCircularBezelStyle];
     [nextButton setImage:PowerPlayTransportButtonImage(PowerPlayNextButton)];
     [nextButton setImagePosition:NSImageOnly];

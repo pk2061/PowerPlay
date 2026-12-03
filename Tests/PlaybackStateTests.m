@@ -403,14 +403,32 @@ int main(void) {
     AirPlayReceiverAppDelegate *delegate = [[TestMenuLifecycleDelegate alloc] init];
     [delegate setValue:receiver forKey:@"receiver"];
     [delegate buildUI];
+    NSView *progress = [delegate valueForKey:@"playbackProgress"];
+    NSTextField *totalTime = [delegate valueForKey:@"playbackTimeText"];
+    NSView *volume = [delegate valueForKey:@"volumeSlider"];
+    NSView *previous = [delegate valueForKey:@"prevButton"];
+    NSView *play = [delegate valueForKey:@"playPauseButton"];
+    NSView *next = [delegate valueForKey:@"nextButton"];
+    BOOL passed = Check([totalTime alignment] == NSLeftTextAlignment &&
+                        NSMinX([totalTime frame]) >= NSMaxX([progress frame]) &&
+                        NSMinX([totalTime frame]) - NSMaxX([progress frame]) <= 12.0 &&
+                        NSWidth([totalTime frame]) >= 60.0,
+                        @"total time should be readable immediately beside the progress bar");
+    passed &= Check(fabs(NSMidX([play frame]) - NSMidX([volume frame])) <= 10.0 &&
+                    NSMidX([previous frame]) < NSMidX([play frame]) &&
+                    NSMidX([play frame]) < NSMidX([next frame]) &&
+                    NSWidth([play frame]) > 46.0 && NSWidth([play frame]) <= 54.0 &&
+                    NSEqualSizes([previous frame].size, [play frame].size) &&
+                    NSEqualSizes([next frame].size, [play frame].size),
+                    @"transport buttons should be slightly larger and centered below the volume control");
     [application setDelegate:delegate];
     [application finishLaunching];
     [application setDelegate:nil];
     NSMenu *mainMenu = [application mainMenu];
     NSMenuItem *appMenuItem = [mainMenu numberOfItems] > 0 ? [mainMenu itemAtIndex:0] : nil;
-    BOOL passed = Check(appMenuItem != nil && [appMenuItem submenu] != nil &&
-                        [application registeredApplicationMenu] == [appMenuItem submenu],
-                        @"application submenu should be installed and registered during launch");
+    passed &= Check(appMenuItem != nil && [appMenuItem submenu] != nil &&
+                    [application registeredApplicationMenu] == [appMenuItem submenu],
+                    @"application submenu should be installed and registered during launch");
     NSInteger mainMenuCount = [mainMenu numberOfItems];
     [delegate installApplicationMenu];
     passed &= Check([mainMenu numberOfItems] == mainMenuCount &&
