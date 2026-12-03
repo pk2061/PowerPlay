@@ -464,6 +464,11 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
     NSLog(@"PowerPlay: installed application menu on first main-menu item");
 }
 
+- (void)applicationWillFinishLaunching:(NSNotification *)notification {
+    (void)notification;
+    [self installApplicationMenu];
+}
+
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
     NSDictionary *defaultSettings = [NSDictionary dictionaryWithObjectsAndKeys:
         @"PowerPlay", PowerPlayAdvertisedNamePreferenceKey,
@@ -471,7 +476,6 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
         [NSNumber numberWithBool:NO], @"PowerPlayConsoleLoggingEnabled", nil];
     [[NSUserDefaults standardUserDefaults] registerDefaults:defaultSettings];
     NSLog(@"PowerPlay: applicationDidFinishLaunching");
-    [self installApplicationMenu];
     receiver = [[RAOPReceiver alloc] init];
     [[NSNotificationCenter defaultCenter] addObserver:self
                                                selector:@selector(receiverMetadataDidChange:)

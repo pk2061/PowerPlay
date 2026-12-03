@@ -30,6 +30,13 @@ extern NSData *PowerPlayAudioPayload(NSData *packet, NSRange payloadRange, BOOL 
 - (NSMenu *)registeredApplicationMenu { return registeredApplicationMenu; }
 @end
 
+@interface TestMenuLifecycleDelegate : AirPlayReceiverAppDelegate
+@end
+
+@implementation TestMenuLifecycleDelegate
+- (void)applicationDidFinishLaunching:(NSNotification *)notification { (void)notification; }
+@end
+
 @interface TestPlaybackReceiver : RAOPReceiver {
     NSString *lastCommand;
     NSString *testAdvertisedName;
@@ -393,14 +400,17 @@ int main(void) {
         [NSNumber numberWithBool:YES], PowerPlayGrowlNotificationsPreferenceKey,
         [NSNumber numberWithBool:NO], @"PowerPlayConsoleLoggingEnabled", nil]];
     TestPlaybackReceiver *receiver = [[TestPlaybackReceiver alloc] init];
-    AirPlayReceiverAppDelegate *delegate = [[AirPlayReceiverAppDelegate alloc] init];
+    AirPlayReceiverAppDelegate *delegate = [[TestMenuLifecycleDelegate alloc] init];
     [delegate setValue:receiver forKey:@"receiver"];
     [delegate buildUI];
-    [delegate installApplicationMenu];
+    [application setDelegate:delegate];
+    [application finishLaunching];
+    [application setDelegate:nil];
     NSMenu *mainMenu = [application mainMenu];
-    NSMenuItem *appMenuItem = [mainMenu itemAtIndex:0];
-    BOOL passed = Check([application registeredApplicationMenu] == [appMenuItem submenu],
-                        @"application submenu should be registered with AppKit");
+    NSMenuItem *appMenuItem = [mainMenu numberOfItems] > 0 ? [mainMenu itemAtIndex:0] : nil;
+    BOOL passed = Check(appMenuItem != nil && [appMenuItem submenu] != nil &&
+                        [application registeredApplicationMenu] == [appMenuItem submenu],
+                        @"application submenu should be installed and registered during launch");
     NSInteger mainMenuCount = [mainMenu numberOfItems];
     [delegate installApplicationMenu];
     passed &= Check([mainMenu numberOfItems] == mainMenuCount &&

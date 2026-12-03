@@ -261,3 +261,9 @@ Latest pushed commit: `9551ee7` (`Answer RAOP Apple-Challenge requests`). Earlie
 - The menu installer now registers its submenu with AppKit using the guarded, undocumented `setAppleMenu:` selector needed on older macOS releases. This registration is separate from attaching the submenu to the first main-menu item. It logs if the selector is unavailable.
 - Host syntax validation and playback/menu regression tests passed. The test verifies registration and reuse of the first menu item; it does not simulate Tiger's native menu bar.
 - Tiger runtime verification remains necessary: rebuild the updated source and verify the single bold menu, all actions and shortcuts.
+
+## Current Handoff - 2026-12-03 (menu launch timing)
+- After rebuilding `5c4bd4c`, the user reported an empty, unlabeled menu next to the Apple icon, followed by the `PowerPlay` menu.
+- Menu installation now runs in `applicationWillFinishLaunching:` instead of `applicationDidFinishLaunching:`, before AppKit completes launch. The guarded Tiger application-menu registration remains in place.
+- The host syntax check and playback/menu tests pass. The launch lifecycle regression fails against the old installer and passes with the change, but does not reproduce Tiger's native menu bar.
+- After updating and rebuilding the Tiger checkout, verify that the empty item is gone and the `PowerPlay` menu and its actions still work.
