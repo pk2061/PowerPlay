@@ -274,3 +274,13 @@ Latest pushed commit: `9551ee7` (`Answer RAOP Apple-Challenge requests`). Earlie
 - The circular button drawing is scaled by 8% to enlarge the native bezel on Tiger; the original button actions, keyboard shortcuts, and time-display toggle remain in place.
 - Host syntax and playback/layout regression tests passed, and the updated layout was visually inspected on the development Mac. Tiger appearance and behavior after `6bb046e` are not yet verified.
 - Next: update and rebuild `PowerPlayApp.xcodeproj` on Tiger, then check time-label spacing, button size and glyph alignment, and the transport controls. Earlier handoffs are historical and may contain outdated status.
+
+## Current Handoff - 2026-12-03 (PowerPlay 0.75 DMG)
+- Latest pushed commit is `92d4498` (`Prepare PowerPlay 0.75 release`), on `main`, synchronized with `origin/main`. The user confirmed the app builds and displays version 0.75 on Tiger.
+- The new app icon is included in the release build. The supplied `PowerPlay.app` contains both i386 and PowerPC executables and declares Mac OS X 10.4 as its minimum.
+- The updated DMG is at `/Volumes/home/tmp/PowerPlay-0.75.dmg`. It contains the supplied app, an `/Applications` symlink, and a Finder background with an installation arrow. The user requested removing the Licenses folder; the updated DMG does not contain it. The older Desktop copy was not changed.
+- The image uses HFS+, an Apple partition map and UDZO compression. Its checksum, contents, app copy, shortcut, and retained Finder layout metadata were verified on the host. The Finder background could not be visually verified there; the final DMG and its layout still need testing on Tiger.
+- `RELEASE_CHECKLIST.md` calls for distributing `LICENSE` and `Project/THIRD_PARTY_NOTICES.md` alongside the app. Before publishing, determine how to provide the required notices outside the DMG and verify the applicable license requirements.
+- No GitHub release or tag has been created. The worktree was clean before this handoff; this `RESUME.md` update is uncommitted.
+
+- Decision: license notices (`LICENSE`, `Project/THIRD_PARTY_NOTICES.md`) will be attached as separate files on the GitHub release rather than inside the DMG. Still pending: Tiger test of the final DMG/layout, tag `v0.75`, and creating the pre-release.
