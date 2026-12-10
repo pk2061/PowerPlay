@@ -8,6 +8,8 @@
 
 PowerPlay is an experimental classic RAOP/AirPlay audio receiver for Mac OS X 10.4 Tiger, written in non-ARC Objective-C. It advertises via Bonjour, receives audio from an AirPlay sender, and plays it through CoreAudio. Audible playback from an iPhone has been tested on a Tiger iMac.
 
+![PowerPlay playing audio on Mac OS X Tiger](Resources/Images/PowerPlay-screenshot.jpg)
+
 The project remains a prototype rather than a turnkey streaming product. It aims to stay compatible with Tiger-era runtimes and toolchains while implementing the classic RAOP protocol.
 
 ## Why this project exists
@@ -18,13 +20,12 @@ The project remains a prototype rather than a turnkey streaming product. It aims
 
 ## Current status
 
-PowerPlay is experimental and has been tested with an iPhone and a Tiger iMac. Other senders, system configurations, and long-running use need further testing.
-Version 0.75 is being prepared as an experimental release; the final build must still be verified on Tiger before publishing.
+PowerPlay is experimental. [Version 0.75](https://github.com/pk2061/PowerPlay/releases/tag/v0.75) is available as a pre-release for PowerPC and Intel Macs running Mac OS X 10.4 Tiger. Other system configurations, senders, and long-running use need further testing.
 
 ### Verified
+- The 0.75 app builds and displays its version on a Tiger iMac. Its layout and the release disk image's Finder artwork have been checked on Tiger.
 - The app launches on the target iMac and publishes a Bonjour `_raop._tcp` service.
-- An iPhone has connected through RTSP negotiation and streamed audible audio on Tiger. A longer run decoded more than 8,000 RTP packets before teardown.
-- Synology Audio Station 5.2 also streams audio on Tiger; playback continues beyond the former 30-second RTSP timeout. iPhone playback remains working as well.
+- Earlier Tiger tests confirmed audible playback from an iPhone and Synology Audio Station 5.2. Synology playback continued beyond the former 30-second RTSP timeout.
 - The audio path has exercised Apple-Challenge, AES key negotiation, RTP reception and decryption, NTP timing exchange, Apple Lossless decoding, and CoreAudio output.
 - Disconnecting the iPhone returns the app to its waiting state.
 - The iPhone's sender name is displayed using the SDP session-information field when no client-name header is sent.
@@ -38,12 +39,17 @@ Version 0.75 is being prepared as an experimental release; the final build must 
 - Track title, artist, album, and cover-art display; optional Growl notifications; and sender volume mapping.
 - Playback progress with elapsed, total, and remaining time; click the progress bar to seek when the sender supports authenticated DACP seeking. Unsupported senders disable seeking without moving the displayed position. RTP silence is used as a pause fallback when the sender does not send `PAUSE`.
 - Horizontally scrolling track, artist, and album labels when text overflows.
+- Settings for the advertised receiver name, Growl notifications, and console logging.
 
 ### Limitations
 - Playback timing is an estimate based on sender progress and audio activity. Duration may be unavailable, and a prolonged network interruption can be mistaken for a pause.
 - Sender names use an advertised client-name header or the SDP session-information field, then fall back to a resolvable hostname or a generic label.
 - Playback controls and protocol edge cases, synchronization, and compatibility across senders require further testing. AirPlay 2 support is not claimed.
-- Tiger/Xcode 2.5 builds and runtime behavior must be checked on the target machine; modern host syntax checks cannot establish Tiger compatibility.
+- Changes should be built and tested on Tiger; modern host syntax checks cannot establish Tiger compatibility.
+
+## Installation
+
+Download `PowerPlay-0.75.zip` from the [0.75 pre-release](https://github.com/pk2061/PowerPlay/releases/tag/v0.75), extract it, and open the included disk image. Drag PowerPlay to Applications. The ZIP also contains the project license and third-party notices.
 
 ## Project layout
 
@@ -94,7 +100,7 @@ A lightweight host syntax check is available at [Project/build.sh](Project/build
 
 Run the command from the repository root on a Mac with the required development tools and frameworks. It checks Objective-C syntax with the host SDK; it does not produce an app or verify Tiger SDK, linking, or runtime compatibility.
 
-The project-wide host syntax check has passed with modern SDK deprecation warnings. Both Xcode project files have previously passed `plutil -lint`. A Tiger build and iPhone test are still needed after changes, particularly for timing edge cases.
+The project-wide host syntax check has passed with modern SDK deprecation warnings. Both Xcode project files have previously passed `plutil -lint`. Retest changes on Tiger with a sender, particularly for timing edge cases.
 
 Growl notifications use the legacy distributed notification protocol and do not require linking Growl.framework. Install and run a Tiger-compatible version of Growl to display them. The host-side notification payload test can be run with:
 
