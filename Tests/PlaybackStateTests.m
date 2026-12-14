@@ -398,7 +398,7 @@ static NSBitmapImageRep *RenderButton(NSButton *button) {
     return bitmap;
 }
 
-static CGFloat ButtonPixelBrightness(NSBitmapImageRep *bitmap, NSInteger x, NSInteger y) {
+static float ButtonPixelBrightness(NSBitmapImageRep *bitmap, NSInteger x, NSInteger y) {
     NSColor *color = [[bitmap colorAtX:x y:y] colorUsingColorSpaceName:NSCalibratedRGBColorSpace];
     return [color redComponent];
 }
@@ -441,9 +441,9 @@ int main(void) {
     NSButton *renderedPlay = (NSButton *)play;
     [renderedPlay setEnabled:YES];
     NSBitmapImageRep *normalButton = RenderButton(renderedPlay);
-    CGFloat topBrightness = ButtonPixelBrightness(normalButton, 24, 9);
-    CGFloat bottomBrightness = ButtonPixelBrightness(normalButton, 24, 38);
-    CGFloat glyphBrightness = ButtonPixelBrightness(normalButton, 24, 24);
+    float topBrightness = ButtonPixelBrightness(normalButton, 24, 9);
+    float bottomBrightness = ButtonPixelBrightness(normalButton, 24, 38);
+    float glyphBrightness = ButtonPixelBrightness(normalButton, 24, 24);
     [[renderedPlay cell] setHighlighted:YES];
     NSBitmapImageRep *pressedButton = RenderButton(renderedPlay);
     passed &= Check(topBrightness > bottomBrightness &&

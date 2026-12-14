@@ -80,9 +80,9 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
     NSInteger row;
     NSInteger height = (NSInteger)NSHeight(circle);
     for (row = 0; row < height; row++) {
-        CGFloat position = (CGFloat)row / (height - 1);
+        float position = (float)row / (height - 1);
         if ([self isFlipped]) position = 1.0 - position;
-        CGFloat shade = 0.73 + 0.25 * position;
+        float shade = 0.73 + 0.25 * position;
         if (pressed) shade -= 0.14;
         if (!enabled) shade = 0.88 + 0.08 * position;
         [[NSColor colorWithCalibratedWhite:shade alpha:1.0] set];
