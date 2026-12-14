@@ -60,6 +60,7 @@ extern NSString * const PowerPlayGrowlNotificationsPreferenceKey;
     BOOL dacpSeekUnavailable;
     NSUInteger dacpSeekGeneration;
     BOOL incomingSessionActive;
+    BOOL lastSourceUncertain;
     float volume;
     double elapsedPlaybackTime;
     double trackDuration;
@@ -148,6 +149,7 @@ extern NSString * const PowerPlayGrowlNotificationsPreferenceKey;
 - (BOOL)isPlaying;
 - (void)togglePlayPause;
 - (BOOL)isConnected;
+- (BOOL)hasUncertainLastSource;
 - (BOOL)isSessionReady;
 - (void)teardownSession;
 

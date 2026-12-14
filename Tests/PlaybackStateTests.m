@@ -45,6 +45,7 @@ extern NSData *PowerPlayAudioPayload(NSData *packet, NSRange payloadRange, BOOL 
 - (void)setTestPlaying:(BOOL)playing packetTime:(double)packetTime referenceTime:(double)referenceTime elapsed:(double)elapsed;
 - (void)setTestConnected:(BOOL)connected;
 - (void)setTestVolume:(float)value;
+- (void)setTestLastSourceUncertain:(BOOL)uncertain;
 - (NSString *)lastCommand;
 - (NSUInteger)commandCount;
 - (NSString *)testAdvertisedName;
@@ -63,6 +64,9 @@ extern NSData *PowerPlayAudioPayload(NSData *packet, NSRange payloadRange, BOOL 
 - (void)setTestConnected:(BOOL)connected { incomingSessionActive = connected; }
 - (void)setTestVolume:(float)value {
     @synchronized(self) { volume = value; }
+}
+- (void)setTestLastSourceUncertain:(BOOL)uncertain {
+    @synchronized(self) { lastSourceUncertain = uncertain; }
 }
 - (void)sendDACPCommand:(NSString *)command {
     [lastCommand release];
@@ -642,6 +646,15 @@ int main(void) {
     SendTransportKey(window, ' ', 0, 49);
     SendTransportKey(window, NSRightArrowFunctionKey, NSNumericPadKeyMask | NSFunctionKeyMask, 124);
     passed &= Check([receiver commandCount] == 13, @"disconnected transport buttons must ignore shortcuts");
+    [receiver setTestLastSourceUncertain:YES];
+    [delegate refreshUI];
+    passed &= Check([[status stringValue] isEqualToString:@"Last source: AirPlay device (paused or disconnected)"] &&
+                    ![button isEnabled] && ![(id)progress isSeekEnabled],
+                    @"an uncertain last source should be identified without enabling playback or seeking");
+    [receiver setTestLastSourceUncertain:NO];
+    [delegate refreshUI];
+    passed &= Check([[status stringValue] isEqualToString:@"Waiting for AirPlay source..."],
+                    @"without an active or uncertain source the UI should show waiting");
 
     [delegate applicationWillTerminate:[NSNotification notificationWithName:@"TestTermination" object:nil]];
     [delegate release];

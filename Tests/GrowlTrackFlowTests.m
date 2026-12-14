@@ -4,6 +4,8 @@
 NSString * const PowerPlayMetadataDidChangeNotification = @"PowerPlayMetadataDidChangeNotification";
 NSString * const PowerPlayVolumeDidChangeNotification = @"PowerPlayVolumeDidChangeNotification";
 NSString * const PowerPlayPlaybackProgressDidChangeNotification = @"PowerPlayPlaybackProgressDidChangeNotification";
+NSString * const PowerPlayAdvertisedNamePreferenceKey = @"PowerPlayAdvertisedName";
+NSString * const PowerPlayGrowlNotificationsPreferenceKey = @"PowerPlayGrowlNotificationsEnabled";
 
 static NSUInteger notificationCount = 0;
 static NSString *notifiedTitle = nil;
@@ -26,6 +28,7 @@ static BOOL notifiedArtwork = NO;
 
 @interface RAOPReceiver (GrowlTest)
 - (void)setTestTitle:(NSString *)title artist:(NSString *)artist album:(NSString *)album artwork:(NSData *)artwork;
+- (void)setTestLastSourceUncertain:(BOOL)uncertain;
 @end
 
 @implementation RAOPReceiver
@@ -45,10 +48,16 @@ static BOOL notifiedArtwork = NO;
 - (NSString *)albumName { return albumName; }
 - (NSData *)coverArtData { return coverArtData; }
 - (float)volumeValue { return 0.5f; }
+- (void)setTestLastSourceUncertain:(BOOL)uncertain { lastSourceUncertain = uncertain; }
+- (BOOL)hasUncertainLastSource { return lastSourceUncertain; }
 - (double)elapsedPlaybackTimeValue { return 0.0; }
 - (double)trackDurationValue { return 0.0; }
-- (BOOL)isConnected { return trackName != nil; }
+- (BOOL)isConnected { return trackName != nil && !lastSourceUncertain; }
 - (BOOL)isPlaying { return NO; }
+- (BOOL)canControlSender { return NO; }
+- (BOOL)canSeekSender { return NO; }
+- (BOOL)isDACPPlaybackCommandPending { return NO; }
+- (BOOL)isDACPSeekPending { return NO; }
 - (NSString *)connectedDeviceName { return nil; }
 - (void)stopReceiver {}
 - (void)dealloc {
@@ -70,6 +79,9 @@ static void SendPending(AirPlayReceiverAppDelegate *delegate) {
 int main(void) {
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
     [NSApplication sharedApplication];
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    id savedGrowlSetting = [[defaults objectForKey:PowerPlayGrowlNotificationsPreferenceKey] retain];
+    [defaults setBool:YES forKey:PowerPlayGrowlNotificationsPreferenceKey];
     RAOPReceiver *receiver = [[RAOPReceiver alloc] init];
     GrowlNotifier *notifier = [[GrowlNotifier alloc] init];
     AirPlayReceiverAppDelegate *delegate = [[AirPlayReceiverAppDelegate alloc] init];
@@ -112,11 +124,21 @@ int main(void) {
     SendPending(delegate);
     passed = passed && notificationCount == 2 && !notifiedArtwork;
 
+    [receiver setTestTitle:@"Pending" artist:nil album:nil artwork:nil];
+    [delegate refreshUI];
+    [receiver setTestLastSourceUncertain:YES];
+    [delegate refreshUI];
+    SendPending(delegate);
+    passed = passed && notificationCount == 2;
+
     [delegate applicationWillTerminate:[NSNotification notificationWithName:@"TestTermination" object:nil]];
     [delegate release];
     [notifiedTitle release];
     [notifiedArtist release];
     [notifiedAlbum release];
+    if (savedGrowlSetting != nil) [defaults setObject:savedGrowlSetting forKey:PowerPlayGrowlNotificationsPreferenceKey];
+    else [defaults removeObjectForKey:PowerPlayGrowlNotificationsPreferenceKey];
+    [savedGrowlSetting release];
     NSLog(@"Growl track flow tests %@", passed ? @"passed" : @"failed");
     [pool drain];
     return passed ? 0 : 1;

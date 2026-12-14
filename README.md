@@ -57,6 +57,8 @@ PowerPlay has been successfully run on the following systems:
 - Playback timing is an estimate based on sender progress and audio activity. Duration may be unavailable, and a prolonged network interruption can be mistaken for a pause.
 - Sender names use an advertised client-name header or the SDP session-information field, then fall back to a resolvable hostname or a generic label.
 - Playback controls and protocol edge cases, synchronization, and compatibility across senders require further testing. AirPlay 2 support is not claimed.
+- Some senders end the audio session while paused. After an established session sends TEARDOWN, PowerPlay keeps the last track visible as "paused or disconnected" because it cannot distinguish the two. Controls remain disabled, and a new session clears the previous track.
+- An established RTSP session can remain open without audio during a pause. An ungraceful network loss may take time to detect via TCP keepalive.
 - Changes should be built and tested on Tiger; modern host syntax checks cannot establish Tiger compatibility.
 
 ## Installation

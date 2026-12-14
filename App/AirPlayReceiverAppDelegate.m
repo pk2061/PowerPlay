@@ -877,7 +877,7 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
         [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(sendPendingGrowlNotification) object:nil];
         [pendingGrowlTrack release];
         pendingGrowlTrack = nil;
-    } else if ([trackTitle length] == 0) {
+    } else if ([trackTitle length] == 0 || [receiver hasUncertainLastSource]) {
         [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(sendPendingGrowlNotification) object:nil];
         [pendingGrowlTrack release];
         pendingGrowlTrack = nil;
@@ -952,6 +952,12 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
             connectedName = @"AirPlay device";
         }
         [statusText setStringValue:[NSString stringWithFormat:playing ? @"Playing via AirPlay from %@" : @"Connected to %@", connectedName]];
+    } else if ([receiver hasUncertainLastSource]) {
+        NSString *lastName = [receiver connectedDeviceName];
+        if (lastName == nil || [lastName length] == 0) {
+            lastName = @"AirPlay device";
+        }
+        [statusText setStringValue:[NSString stringWithFormat:@"Last source: %@ (paused or disconnected)", lastName]];
     } else {
         [statusText setStringValue:playing ? @"Playing via AirPlay" : @"Waiting for AirPlay source..."];
     }

@@ -6,6 +6,10 @@
 #import <string.h>
 #import "RAOPReceiver.h"
 
+@interface RAOPReceiver (SessionTestPrivate)
+- (void)resetSessionAfterDisconnectKeepingLastSource:(BOOL)keepLastSource;
+@end
+
 @interface MemoryProbe : NSObject {
     NSConditionLock *signal;
 }
@@ -31,12 +35,17 @@
     NSConditionLock *released;
     NSConditionLock *finished;
     int testConnection;
+    BOOL testSessionCleanup;
 }
 - (void)startAudioWithSocket:(int)socketHandle;
 - (void)startRTSPWithSocket:(int)socketHandle;
 - (void)startStreamingRTSPWithSocket:(int)socketHandle;
 - (void)markAudioActiveForTimeoutTest;
+- (void)markPausedForTimeoutTest;
+- (void)enableSessionCleanup;
+- (void)seedTestSession;
 - (BOOL)waitForReleasedCount:(NSInteger)count;
+- (BOOL)waitUntilFinished;
 - (BOOL)stopAndWait;
 - (BOOL)hasFinished;
 @end
@@ -63,7 +72,24 @@
     (void)headers;
     [self recordTemporaryObject];
 }
-- (void)resetSessionAfterDisconnect {}
+- (void)resetSessionAfterDisconnectKeepingLastSource:(BOOL)keepLastSource {
+    if (testSessionCleanup) [super resetSessionAfterDisconnectKeepingLastSource:keepLastSource];
+}
+- (void)enableSessionCleanup { testSessionCleanup = YES; }
+- (void)seedTestSession {
+    @synchronized(self) {
+        isSetupComplete = YES;
+        isPlaying = NO;
+        elapsedPlaybackTime = 42.0;
+        trackDuration = 180.0;
+        [currentTitle release];
+        currentTitle = [@"Test track" copy];
+        [trackName release];
+        trackName = [@"Test track" copy];
+        [connectedDeviceName release];
+        connectedDeviceName = [@"Test sender" copy];
+    }
+}
 - (void)startAudioWithSocket:(int)socketHandle {
     acceptingRTSP = YES;
     isSetupComplete = YES;
@@ -71,6 +97,8 @@
     [NSThread detachNewThreadSelector:@selector(runAudio) toTarget:self withObject:nil];
 }
 - (void)startRTSPWithSocket:(int)socketHandle {
+    [finished lock];
+    [finished unlockWithCondition:0];
     acceptingRTSP = YES;
     testConnection = socketHandle;
     [NSThread detachNewThreadSelector:@selector(runRTSP) toTarget:self withObject:nil];
@@ -86,6 +114,12 @@
         isPlaying = YES;
         isSetupComplete = YES;
         lastAudioPacketTime = [[NSDate date] timeIntervalSince1970];
+    }
+}
+- (void)markPausedForTimeoutTest {
+    @synchronized(self) {
+        isPlaying = NO;
+        lastAudioPacketTime = 0.0;
     }
 }
 - (void)runAudio {
@@ -106,11 +140,14 @@
     if (acquired) [released unlock];
     return acquired;
 }
-- (BOOL)stopAndWait {
-    acceptingRTSP = NO;
+- (BOOL)waitUntilFinished {
     BOOL acquired = [finished lockWhenCondition:1 beforeDate:[NSDate dateWithTimeIntervalSinceNow:3.0]];
     if (acquired) [finished unlock];
     return acquired;
+}
+- (BOOL)stopAndWait {
+    acceptingRTSP = NO;
+    return [self waitUntilFinished];
 }
 - (BOOL)hasFinished {
     BOOL acquired = [finished lockWhenCondition:1 beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
@@ -229,8 +266,93 @@ int main(void) {
         passed &= Check(![receiver hasFinished], @"active RTP should keep the RTSP session alive after a socket timeout");
         passed &= Check(SendRTSPRequest(streamingSockets[0], @"OPTIONS * RTSP/1.0\r\nCSeq: 2\r\n\r\n"),
                         @"active RTSP session should answer requests after a read timeout");
+        [receiver markPausedForTimeoutTest];
+        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.35]];
+        passed &= Check(![receiver hasFinished] && [receiver isConnected],
+                        @"paused RTSP session should remain connected without audio across read timeouts");
+        passed &= Check(SendRTSPRequest(streamingSockets[0], @"OPTIONS * RTSP/1.0\r\nCSeq: 3\r\n\r\n"),
+                        @"paused RTSP session should still answer requests");
         close(streamingSockets[0]);
-        passed &= Check([receiver stopAndWait], @"streaming RTSP receiver should stop after peer close");
+        passed &= Check([receiver waitUntilFinished], @"streaming RTSP receiver should stop after peer close");
+        [receiver release];
+    }
+
+    int idleSockets[2];
+    BOOL idleReady = socketpair(AF_UNIX, SOCK_STREAM, 0, idleSockets) == 0;
+    passed &= Check(idleReady, @"idle RTSP test sockets must open");
+    if (idleReady) {
+        struct timeval shortTimeout;
+        shortTimeout.tv_sec = 0;
+        shortTimeout.tv_usec = 100000;
+        setsockopt(idleSockets[1], SOL_SOCKET, SO_RCVTIMEO, &shortTimeout, sizeof(shortTimeout));
+        MemoryTestReceiver *receiver = [[MemoryTestReceiver alloc] init];
+        [receiver startRTSPWithSocket:idleSockets[1]];
+        passed &= Check([receiver waitUntilFinished], @"idle connection without setup should still time out");
+        close(idleSockets[0]);
+        [receiver release];
+    }
+
+    int partialSockets[2];
+    BOOL partialReady = socketpair(AF_UNIX, SOCK_STREAM, 0, partialSockets) == 0;
+    passed &= Check(partialReady, @"partial-request test sockets must open");
+    if (partialReady) {
+        struct timeval shortTimeout;
+        shortTimeout.tv_sec = 0;
+        shortTimeout.tv_usec = 100000;
+        setsockopt(partialSockets[1], SOL_SOCKET, SO_RCVTIMEO, &shortTimeout, sizeof(shortTimeout));
+        MemoryTestReceiver *receiver = [[MemoryTestReceiver alloc] init];
+        [receiver startRTSPWithSocket:partialSockets[1]];
+        passed &= Check(SendRTSPRequest(partialSockets[0], @"OPTIONS * RTSP/1.0\r\nCSeq: 1\r\n\r\n"),
+                        @"partial-request test session should respond");
+        [receiver markPausedForTimeoutTest];
+        [receiver seedTestSession];
+        const char *partialRequest = "OPTIONS * RTSP/1.0\r\nCSeq:";
+        passed &= Check(send(partialSockets[0], partialRequest, strlen(partialRequest), 0) == (ssize_t)strlen(partialRequest),
+                        @"partial request should be sent");
+        passed &= Check([receiver waitUntilFinished], @"a timed-out partial request must close rather than discard bytes");
+        close(partialSockets[0]);
+        passed &= Check([receiver stopAndWait], @"partial-request receiver should stop");
+        [receiver release];
+    }
+
+    int teardownSockets[2];
+    BOOL teardownReady = socketpair(AF_UNIX, SOCK_STREAM, 0, teardownSockets) == 0;
+    passed &= Check(teardownReady, @"teardown RTSP test sockets must open");
+    if (teardownReady) {
+        MemoryTestReceiver *receiver = [[MemoryTestReceiver alloc] init];
+        [receiver enableSessionCleanup];
+        [receiver startRTSPWithSocket:teardownSockets[1]];
+        passed &= Check(SendRTSPRequest(teardownSockets[0], @"OPTIONS * RTSP/1.0\r\nCSeq: 1\r\n\r\n"),
+                        @"teardown test session should respond");
+        [receiver seedTestSession];
+        passed &= Check(SendRTSPRequest(teardownSockets[0], @"TEARDOWN * RTSP/1.0\r\nCSeq: 2\r\n\r\n"),
+                        @"sender teardown should be acknowledged");
+        passed &= Check([receiver waitUntilFinished], @"teardown session should end");
+        passed &= Check(![receiver isConnected] && [receiver hasUncertainLastSource] &&
+                        [[receiver trackName] isEqualToString:@"Test track"] &&
+                        [[receiver connectedDeviceName] isEqualToString:@"Test sender"] &&
+                        [receiver elapsedPlaybackTimeValue] == 42.0 &&
+                        [receiver trackDurationValue] == 180.0 && ![receiver canControlSender],
+                        @"teardown should retain the last track without claiming an active connection");
+        close(teardownSockets[0]);
+
+        int nextSockets[2];
+        BOOL nextReady = socketpair(AF_UNIX, SOCK_STREAM, 0, nextSockets) == 0;
+        passed &= Check(nextReady, @"next RTSP test sockets must open");
+        if (nextReady) {
+            [receiver startRTSPWithSocket:nextSockets[1]];
+            passed &= Check(SendRTSPRequest(nextSockets[0], @"OPTIONS * RTSP/1.0\r\nCSeq: 1\r\n\r\n"),
+                            @"new sender should be accepted after teardown");
+            passed &= Check([receiver isConnected] && ![receiver hasUncertainLastSource] &&
+                            [receiver trackName] == nil && [receiver trackDurationValue] == 0.0,
+                            @"new session should clear the previous sender and track");
+            [receiver seedTestSession];
+            close(nextSockets[0]);
+            passed &= Check([receiver waitUntilFinished], @"peer-close session should end");
+            passed &= Check(![receiver isConnected] && ![receiver hasUncertainLastSource] &&
+                            [receiver trackName] == nil,
+                            @"an unexpected peer close should return to waiting");
+        }
         [receiver release];
     }
     NSLog(@"Receiver memory tests %@", passed ? @"passed" : @"failed");

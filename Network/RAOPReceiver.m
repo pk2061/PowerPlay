@@ -580,7 +580,11 @@ static NSDictionary *PowerPlayReadRTSPRequest(int socketHandle) {
             if (received == 0) {
                 NSLog(@"RAOP: RTSP peer closed the connection");
             } else if (errno == EAGAIN || errno == EWOULDBLOCK || errno == ETIMEDOUT) {
-                NSLog(@"RAOP: RTSP request read timed out (%d)", errno);
+                if ([buffer length] > 0) {
+                    NSLog(@"RAOP: RTSP request timed out after receiving partial data (%lu bytes)",
+                          (unsigned long)[buffer length]);
+                    return nil;
+                }
                 return [NSDictionary dictionaryWithObject:[NSNumber numberWithBool:YES]
                                                     forKey:@"readTimedOut"];
             } else {
@@ -703,6 +707,8 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
 - (NSDictionary *)performDACPRequest:(NSDictionary *)request method:(NSString *)method path:(NSString *)path contentType:(NSString *)contentType body:(NSData *)body;
 - (void)finishDACPPlaybackCommand:(NSDictionary *)request succeeded:(BOOL)succeeded;
 - (void)netService:(NSNetService *)sender didResolveAddress:(NSData *)addressData;
+- (void)resetSessionAfterDisconnectKeepingLastSource:(BOOL)keepLastSource;
+- (void)clearSourcePresentation;
 @end
 
 @implementation RAOPReceiver
@@ -1441,6 +1447,10 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
         NSLog(@"RAOP: accepted RTSP connection from %s:%u",
               inet_ntoa(peerAddress.sin_addr), (unsigned int)ntohs(peerAddress.sin_port));
 
+        int keepAlive = 1;
+        if (setsockopt(incomingSocket, SOL_SOCKET, SO_KEEPALIVE, &keepAlive, sizeof(keepAlive)) != 0) {
+            NSLog(@"RAOP: could not enable RTSP TCP keepalive (%d)", errno);
+        }
         struct timeval receiveTimeout;
         receiveTimeout.tv_sec = 30;
         receiveTimeout.tv_usec = 0;
@@ -1453,7 +1463,24 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
     [threadPool drain];
 }
 
-- (void)resetSessionAfterDisconnect {
+- (void)clearSourcePresentation {
+    [currentTitle release];
+    currentTitle = [[NSString alloc] initWithString:@"Waiting for AirPlay source..."];
+    [trackName release];
+    trackName = nil;
+    [artistName release];
+    artistName = nil;
+    [albumName release];
+    albumName = nil;
+    [coverArtData release];
+    coverArtData = nil;
+    [connectedDeviceName release];
+    connectedDeviceName = nil;
+    elapsedPlaybackTime = 0.0;
+    trackDuration = 0.0;
+}
+
+- (void)resetSessionAfterDisconnectKeepingLastSource:(BOOL)keepLastSource {
     [audioPlayer stop];
 
     if (audioSocket >= 0) {
@@ -1471,6 +1498,7 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
 
     @synchronized(self) {
         incomingSessionActive = NO;
+        lastSourceUncertain = keepLastSource;
         isPlaying = NO;
         dacpLocallyPaused = NO;
         dacpTogglePending = NO;
@@ -1481,8 +1509,7 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
         rtspSessionEstablished = NO;
         rtpSessionReady = NO;
         isSetupComplete = NO;
-        elapsedPlaybackTime = 0.0;
-        trackDuration = 0.0;
+        if (!keepLastSource) [self clearSourcePresentation];
         progressReferenceTime = 0.0;
         lastAudioPacketTime = 0.0;
         progressResumeOffset = 0.0;
@@ -1492,22 +1519,10 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
         resumeProgressPending = NO;
         progressIsRelative = NO;
 
-        [currentTitle release];
-        currentTitle = [[NSString alloc] initWithString:@"Waiting for AirPlay source..."];
-        [trackName release];
-        trackName = nil;
-        [artistName release];
-        artistName = nil;
-        [albumName release];
-        albumName = nil;
-        [coverArtData release];
-        coverArtData = nil;
         [audioAESKey release];
         audioAESKey = nil;
         [audioAESIV release];
         audioAESIV = nil;
-        [connectedDeviceName release];
-        connectedDeviceName = nil;
         hasExplicitClientName = NO;
         [dacpIdentifier release];
         dacpIdentifier = nil;
@@ -1530,6 +1545,8 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
     socklen_t peerLength = sizeof(peerAddress);
     memset(&peerAddress, 0, sizeof(peerAddress));
     @synchronized(self) {
+        if (lastSourceUncertain) [self clearSourcePresentation];
+        lastSourceUncertain = NO;
         incomingSessionActive = YES;
         [connectedDeviceName release];
         connectedDeviceName = nil;
@@ -1567,6 +1584,7 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
 
     NSString *lastRTSPRequest = [@"<none>" copy];
     NSAutoreleasePool *requestPool = nil;
+    BOOL keepLastSource = NO;
     while (acceptingRTSP) {
         [requestPool drain];
         requestPool = [[NSAutoreleasePool alloc] init];
@@ -1577,16 +1595,14 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
             break;
         }
         if ([[request objectForKey:@"readTimedOut"] boolValue]) {
-            BOOL audioActive;
+            BOOL sessionReady;
             @synchronized(self) {
-                audioActive = acceptingRTSP && isSetupComplete && isPlaying &&
-                    lastAudioPacketTime > 0.0 && PowerPlayCurrentTime() - lastAudioPacketTime <= 1.5;
+                sessionReady = acceptingRTSP && isSetupComplete;
             }
-            if (audioActive) {
-                NSLog(@"RAOP: keeping RTSP session open after timeout while audio RTP is active");
+            if (sessionReady) {
                 continue;
             }
-            NSLog(@"RAOP: ending idle RTSP connection after read timeout");
+            NSLog(@"RAOP: ending RTSP connection before setup after read timeout");
             break;
         }
 
@@ -1778,10 +1794,14 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
             [audioPlayer stop];
             responseHeaders = [NSString stringWithFormat:@"Session: %@;timeout=60\r\n", rtspSessionId];
         } else if ([method isEqualToString:@"TEARDOWN"]) {
-            isPlaying = NO;
-            isSetupComplete = NO;
-            rtpSessionReady = NO;
-            rtspSessionEstablished = NO;
+            @synchronized(self) {
+                keepLastSource = isSetupComplete;
+                elapsedPlaybackTime = [self elapsedPlaybackTimeValue];
+                isPlaying = NO;
+                isSetupComplete = NO;
+                rtpSessionReady = NO;
+                rtspSessionEstablished = NO;
+            }
             [audioPlayer stop];
             responseHeaders = [NSString stringWithFormat:@"Session: %@;timeout=60\r\n", rtspSessionId];
         } else if ([method isEqualToString:@"FLUSH"]) {
@@ -1951,7 +1971,7 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
 
     [requestPool drain];
     [lastRTSPRequest release];
-    [self resetSessionAfterDisconnect];
+    [self resetSessionAfterDisconnectKeepingLastSource:keepLastSource];
 }
 
 - (void)connectToService:(NSNetService *)service {
@@ -2103,6 +2123,14 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
         hasIncomingSession = incomingSessionActive;
     }
     return hasIncomingSession || ((controlSocket >= 0) && (hostAddress != nil) && ([hostAddress length] > 0));
+}
+
+- (BOOL)hasUncertainLastSource {
+    BOOL uncertain;
+    @synchronized(self) {
+        uncertain = lastSourceUncertain;
+    }
+    return uncertain;
 }
 
 - (BOOL)isSessionReady {
