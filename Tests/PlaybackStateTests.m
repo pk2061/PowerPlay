@@ -392,6 +392,17 @@ static void SendWindowTrackPress(NSWindow *window, unichar character, unsigned s
     [window sendEvent:event];
 }
 
+static NSBitmapImageRep *RenderButton(NSButton *button) {
+    NSBitmapImageRep *bitmap = [button bitmapImageRepForCachingDisplayInRect:[button bounds]];
+    [button cacheDisplayInRect:[button bounds] toBitmapImageRep:bitmap];
+    return bitmap;
+}
+
+static CGFloat ButtonPixelBrightness(NSBitmapImageRep *bitmap, NSInteger x, NSInteger y) {
+    NSColor *color = [[bitmap colorAtX:x y:y] colorUsingColorSpaceName:NSCalibratedRGBColorSpace];
+    return [color redComponent];
+}
+
 int main(void) {
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
     TestPlaybackApplication *application = [TestPlaybackApplication sharedApplication];
@@ -427,6 +438,23 @@ int main(void) {
                     NSEqualSizes([previous frame].size, [play frame].size) &&
                     NSEqualSizes([next frame].size, [play frame].size),
                     @"transport buttons should be slightly larger and centered below the volume control");
+    NSButton *renderedPlay = (NSButton *)play;
+    [renderedPlay setEnabled:YES];
+    NSBitmapImageRep *normalButton = RenderButton(renderedPlay);
+    CGFloat topBrightness = ButtonPixelBrightness(normalButton, 24, 9);
+    CGFloat bottomBrightness = ButtonPixelBrightness(normalButton, 24, 38);
+    CGFloat glyphBrightness = ButtonPixelBrightness(normalButton, 24, 24);
+    [[renderedPlay cell] setHighlighted:YES];
+    NSBitmapImageRep *pressedButton = RenderButton(renderedPlay);
+    passed &= Check(topBrightness > bottomBrightness &&
+                    ButtonPixelBrightness(pressedButton, 24, 9) < topBrightness,
+                    @"round transport buttons should be light at the top and darken when pressed");
+    [[renderedPlay cell] setHighlighted:NO];
+    [renderedPlay setEnabled:NO];
+    NSBitmapImageRep *disabledButton = RenderButton(renderedPlay);
+    passed &= Check(ButtonPixelBrightness(disabledButton, 24, 24) > glyphBrightness,
+                    @"disabled transport buttons should visibly fade their symbols");
+    [delegate refreshUI];
     NSView *quietSpeaker = nil;
     NSView *loudSpeaker = nil;
     NSView *content = [[delegate valueForKey:@"window"] contentView];
