@@ -325,10 +325,21 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
 
 @end
 
-@interface PowerPlaySpeakerIconView : NSView
+@interface PowerPlaySpeakerIconView : NSView {
+    BOOL loud;
+}
+- (id)initWithFrame:(NSRect)frame loud:(BOOL)isLoud;
 @end
 
 @implementation PowerPlaySpeakerIconView
+
+- (id)initWithFrame:(NSRect)frame loud:(BOOL)isLoud {
+    self = [super initWithFrame:frame];
+    if (self != nil) {
+        loud = isLoud;
+    }
+    return self;
+}
 
 - (void)drawRect:(NSRect)dirtyRect {
     (void)dirtyRect;
@@ -352,11 +363,14 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
                controlPoint1:NSMakePoint(14, 6)
                controlPoint2:NSMakePoint(14, 10)];
     [soundWaves stroke];
-    [soundWaves moveToPoint:NSMakePoint(13, 2)];
-    [soundWaves curveToPoint:NSMakePoint(13, 14)
-               controlPoint1:NSMakePoint(17, 5)
-               controlPoint2:NSMakePoint(17, 11)];
-    [soundWaves stroke];
+    if (loud) {
+        [soundWaves removeAllPoints];
+        [soundWaves moveToPoint:NSMakePoint(13, 2)];
+        [soundWaves curveToPoint:NSMakePoint(13, 14)
+                   controlPoint1:NSMakePoint(17, 5)
+                   controlPoint2:NSMakePoint(17, 11)];
+        [soundWaves stroke];
+    }
 }
 
 @end
@@ -714,9 +728,10 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
     [statusText setStringValue:@"Waiting for AirPlay source..."];
     [content addSubview:statusText];
 
-    PowerPlaySpeakerIconView *speakerIcon = [[PowerPlaySpeakerIconView alloc]
-        initWithFrame:NSMakeRect(220, 102, 16, 16)];
-    [content addSubview:speakerIcon];
+    PowerPlaySpeakerIconView *quietSpeaker = [[PowerPlaySpeakerIconView alloc]
+        initWithFrame:NSMakeRect(220, 102, 18, 16) loud:NO];
+    [content addSubview:quietSpeaker];
+    [quietSpeaker release];
 
     volumeSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(242, 98, 180, 24)];
     [volumeSlider setMinValue:0.0];
@@ -725,6 +740,20 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
     [volumeSlider setTarget:self];
     [volumeSlider setAction:@selector(changeVolume:)];
     [content addSubview:volumeSlider];
+
+    PowerPlaySpeakerIconView *loudSpeaker = [[PowerPlaySpeakerIconView alloc]
+        initWithFrame:NSMakeRect(430, 102, 18, 16) loud:YES];
+    [content addSubview:loudSpeaker];
+    [loudSpeaker release];
+
+    volumeText = [[NSTextField alloc] initWithFrame:NSMakeRect(454, 101, 60, 18)];
+    [volumeText setEditable:NO];
+    [volumeText setSelectable:NO];
+    [volumeText setBordered:NO];
+    [volumeText setDrawsBackground:NO];
+    [volumeText setFont:[NSFont systemFontOfSize:11]];
+    [volumeText setTextColor:[NSColor darkGrayColor]];
+    [content addSubview:volumeText];
 
     prevButton = [[PowerPlayTransportButton alloc] initWithFrame:NSMakeRect(251, 48, 48, 48)];
     [prevButton setBezelStyle:NSCircularBezelStyle];
@@ -832,6 +861,7 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
     }
 
     [volumeSlider setFloatValue:[receiver volumeValue]];
+    [volumeText setStringValue:[NSString stringWithFormat:@"%.0f%%", [volumeSlider doubleValue] * 100.0]];
     [titleText setStringValue:title];
     [artistText setStringValue:artist];
     [albumText setStringValue:album];

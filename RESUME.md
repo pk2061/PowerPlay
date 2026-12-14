@@ -284,3 +284,11 @@ Latest pushed commit: `9551ee7` (`Answer RAOP Apple-Challenge requests`). Earlie
 - No GitHub release or tag has been created. The worktree was clean before this handoff; this `RESUME.md` update is uncommitted.
 
 - Decision: license notices (`LICENSE`, `Project/THIRD_PARTY_NOTICES.md`) will be attached as separate files on the GitHub release rather than inside the DMG. Still pending: Tiger test of the final DMG/layout, tag `v0.75`, and creating the pre-release.
+
+## Current Handoff - 2026-12-10 (0.75 released)
+- PowerPlay 0.75 is published as an experimental pre-release at https://github.com/pk2061/PowerPlay/releases/tag/v0.75. Annotated tag `v0.75` points to the app revision `92d4498`.
+- The user confirmed the app layout and the revised DMG background artwork work on the Tiger iMac. The revised image uses legacy Finder background records; the original DMG was left unchanged.
+- The release ZIP contains the exact Tiger-tested DMG plus `LICENSE` and `THIRD_PARTY_NOTICES.md`. Both notices are also separate release assets. All uploaded asset SHA-256 digests were verified.
+- Earlier Tiger tests confirmed playback from an iPhone and Synology Audio Station; extended playback, sender compatibility, controls, and Growl delivery still need further testing.
+- The README was updated for the release and installation, and the user's screenshot was added. Both were pushed in `a5b9f7d` (`Update README and add screenshot`).
+- No follow-up work was requested. The worktree was clean before this handoff; this `RESUME.md` update is uncommitted. Earlier handoffs are historical and may contain outdated status.

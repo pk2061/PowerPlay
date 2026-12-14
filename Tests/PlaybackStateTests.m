@@ -44,6 +44,7 @@ extern NSData *PowerPlayAudioPayload(NSData *packet, NSRange payloadRange, BOOL 
 }
 - (void)setTestPlaying:(BOOL)playing packetTime:(double)packetTime referenceTime:(double)referenceTime elapsed:(double)elapsed;
 - (void)setTestConnected:(BOOL)connected;
+- (void)setTestVolume:(float)value;
 - (NSString *)lastCommand;
 - (NSUInteger)commandCount;
 - (NSString *)testAdvertisedName;
@@ -60,6 +61,9 @@ extern NSData *PowerPlayAudioPayload(NSData *packet, NSRange payloadRange, BOOL 
     }
 }
 - (void)setTestConnected:(BOOL)connected { incomingSessionActive = connected; }
+- (void)setTestVolume:(float)value {
+    @synchronized(self) { volume = value; }
+}
 - (void)sendDACPCommand:(NSString *)command {
     [lastCommand release];
     lastCommand = [command copy];
@@ -405,7 +409,9 @@ int main(void) {
     [delegate buildUI];
     NSView *progress = [delegate valueForKey:@"playbackProgress"];
     NSTextField *totalTime = [delegate valueForKey:@"playbackTimeText"];
-    NSView *volume = [delegate valueForKey:@"volumeSlider"];
+    NSSlider *volumeSlider = [delegate valueForKey:@"volumeSlider"];
+    NSView *volume = volumeSlider;
+    NSTextField *volumeText = [delegate valueForKey:@"volumeText"];
     NSView *previous = [delegate valueForKey:@"prevButton"];
     NSView *play = [delegate valueForKey:@"playPauseButton"];
     NSView *next = [delegate valueForKey:@"nextButton"];
@@ -421,6 +427,43 @@ int main(void) {
                     NSEqualSizes([previous frame].size, [play frame].size) &&
                     NSEqualSizes([next frame].size, [play frame].size),
                     @"transport buttons should be slightly larger and centered below the volume control");
+    NSView *quietSpeaker = nil;
+    NSView *loudSpeaker = nil;
+    NSView *content = [[delegate valueForKey:@"window"] contentView];
+    for (NSView *view in [content subviews]) {
+        if ([NSStringFromClass([view class]) isEqualToString:@"PowerPlaySpeakerIconView"]) {
+            if ([[view valueForKey:@"loud"] boolValue]) loudSpeaker = view;
+            else quietSpeaker = view;
+        }
+    }
+    passed &= Check(quietSpeaker != nil && loudSpeaker != nil &&
+                    NSMaxX([quietSpeaker frame]) <= NSMinX([volume frame]) &&
+                    NSMinX([loudSpeaker frame]) >= NSMaxX([volume frame]) &&
+                    NSMinX([volumeText frame]) >= NSMaxX([loudSpeaker frame]) &&
+                    NSMaxX([volumeText frame]) <= NSWidth([content bounds]),
+                    @"quiet and loud speakers and volume percentage should fit around the slider");
+    [[NSNotificationCenter defaultCenter] addObserver:delegate
+                                             selector:@selector(receiverMetadataDidChange:)
+                                                 name:PowerPlayVolumeDidChangeNotification object:receiver];
+    [receiver setTestVolume:0.0f];
+    [[NSNotificationCenter defaultCenter] postNotificationName:PowerPlayVolumeDidChangeNotification object:receiver];
+    [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+    passed &= Check([[volumeText stringValue] isEqualToString:@"0%"] &&
+                    [volumeSlider floatValue] == 0.0f,
+                    @"sender volume notifications should update the slider and percentage");
+    [receiver setTestVolume:1.0f];
+    [[NSNotificationCenter defaultCenter] postNotificationName:PowerPlayVolumeDidChangeNotification object:receiver];
+    [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+    passed &= Check([[volumeText stringValue] isEqualToString:@"100%"] &&
+                    [volumeSlider floatValue] == 1.0f,
+                    @"sender maximum volume should display 100 percent");
+    [volumeSlider setFloatValue:0.376f];
+    [delegate changeVolume:volumeSlider];
+    passed &= Check([[volumeText stringValue] isEqualToString:@"38%"] &&
+                    fabs([receiver volumeValue] - 0.376f) < 0.001f,
+                    @"local slider changes should update receiver volume and rounded percentage");
+    [[NSNotificationCenter defaultCenter] removeObserver:delegate
+                                                    name:PowerPlayVolumeDidChangeNotification object:receiver];
     [application setDelegate:delegate];
     [application finishLaunching];
     [application setDelegate:nil];

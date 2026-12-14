@@ -34,9 +34,21 @@ PowerPlay is experimental. [Version 0.75](https://github.com/pk2061/PowerPlay/re
 - Playback timing recovered after rebooting the iPhone. Pause/resume timing should still be exercised during longer sessions.
 - Long track, artist, and album labels scroll successfully on Tiger.
 
+### Verified Systems
+PowerPlay has been successfully run on the following systems:
+
+| System | Processor | OS | Notes |
+| --- | --- | --- | --- |
+| iMac | G3 | Mac OS X 10.4.11 Tiger | PowerPC / 500 MHz |
+| iMac | G4 | Mac OS X 10.5.8 Leopard | PowerPC |
+| iMac | G5 | Mac OS X 10.4.11 Tiger | PowerPC |
+| Mac mini | Core 2 Duo (C2D) | Mac OS X 10.5.8 | Intel / 2 GHz |
+| PowerBook | G3 | Mac OS X 10.4.12 | PowerPC / 333 MHz |
+
 ### Implemented
 - Classic RAOP RTSP session handling and UDP audio, control, and timing sockets, including unencrypted audio streams.
 - Track title, artist, album, and cover-art display; optional Growl notifications; and sender volume mapping.
+- Volume control with quiet and loud speaker indicators and a percentage readout of the receiver's linear volume.
 - Playback progress with elapsed, total, and remaining time; click the progress bar to seek when the sender supports authenticated DACP seeking. Unsupported senders disable seeking without moving the displayed position. RTP silence is used as a pause fallback when the sender does not send `PAUSE`.
 - Horizontally scrolling track, artist, and album labels when text overflows.
 - Settings for the advertised receiver name, Growl notifications, and console logging.

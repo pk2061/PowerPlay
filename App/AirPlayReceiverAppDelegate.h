@@ -19,6 +19,7 @@
     NSButton *nextButton;
     NSButton *prevButton;
     NSSlider *volumeSlider;
+    NSTextField *volumeText;
     NSTextField *titleText;
     NSTextField *artistText;
     NSTextField *albumText;
