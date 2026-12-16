@@ -20,7 +20,7 @@ The project remains a prototype rather than a turnkey streaming product. It aims
 
 ## Current status
 
-PowerPlay is experimental. [Version 0.8](https://github.com/pk2061/PowerPlay/releases/tag/v0.8) is a source release for PowerPC and Intel Macs running Mac OS X 10.4 Tiger. Build it on the target iMac with Xcode 2.5; a prebuilt application is not included. Other system configurations, senders, and long-running use need further testing.
+PowerPlay is experimental. [Version 0.8](https://github.com/pk2061/PowerPlay/releases/tag/v0.8) includes the source and a prebuilt universal app for PowerPC and Intel Macs running Mac OS X 10.4 Tiger. The attached app reports version 0.8 and a 10.4 minimum system version. Other system configurations, senders, and long-running use need further testing.
 
 ### Verified
 - The 0.75 app builds and displays its version on a Tiger iMac. Its layout and the release disk image's Finder artwork have been checked on Tiger.
@@ -65,7 +65,7 @@ PowerPlay has been successfully run on the following systems:
 
 ## Installation
 
-Download the 0.8 source archive from the [GitHub release](https://github.com/pk2061/PowerPlay/releases/tag/v0.8), extract it on the Tiger iMac, and build the app with Xcode 2.5 using the steps below. Version 0.8 does not include a prebuilt app; this lets the target machine build with its Tiger SDK and libraries.
+To install the prebuilt app, download `PowerPlay-0.8-prebuilt.zip` from the [GitHub release](https://github.com/pk2061/PowerPlay/releases/tag/v0.8), extract it, and move `PowerPlay.app` to Applications. The release also includes a source archive for building with Xcode 2.5 on a Tiger iMac.
 
 See [RELEASE_NOTES_0.8.md](RELEASE_NOTES_0.8.md) for the changes since 0.75.
 

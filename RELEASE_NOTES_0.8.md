@@ -1,6 +1,6 @@
 # PowerPlay 0.8
 
-PowerPlay 0.8 updates the Tiger-compatible receiver UI and improves paused AirPlay source handling. This release provides source code for building on Mac OS X 10.4 Tiger; it does not include a prebuilt application.
+PowerPlay 0.8 updates the Tiger-compatible receiver UI and improves paused AirPlay source handling. The release includes the source and a prebuilt universal application for Mac OS X 10.4 Tiger.
 
 ## Changes since 0.75
 
@@ -20,8 +20,12 @@ PowerPlay 0.8 updates the Tiger-compatible receiver UI and improves paused AirPl
 
 The project targets Mac OS X 10.4, `ppc` and `i386`, and the non-ARC GCC 4.0 toolchain. `./Project/build.sh` is a host syntax check only; it does not replace the target build.
 
+## Prebuilt application
+
+`PowerPlay-0.8-prebuilt.zip` contains `PowerPlay.app`. Its bundle metadata reports version 0.8 and a 10.4 minimum system version; its executable contains both `ppc` and `i386` architectures.
+
 ## Notes
 
 - PowerPlay remains experimental. Sender behavior and compatibility need continued testing.
 - The retained "paused or disconnected" state cannot identify a pause or disconnect until the Play probe is attempted.
-- The release contains source only so the app can be built against the target machine's Tiger SDK and libraries.
+- The prebuilt application was checked for version, minimum system version, and architectures. Test it on the target Mac before relying on it for regular use.
