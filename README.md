@@ -65,7 +65,7 @@ PowerPlay has been successfully run on the following systems:
 
 ## Installation
 
-To install the prebuilt app, download `PowerPlay-0.8-prebuilt.zip` from the [GitHub release](https://github.com/pk2061/PowerPlay/releases/tag/v0.8), extract it, and move `PowerPlay.app` to Applications. The release also includes a source archive for building with Xcode 2.5 on a Tiger iMac.
+To install the prebuilt app, download `PowerPlay-0.8.zip` from the [GitHub release](https://github.com/pk2061/PowerPlay/releases/tag/v0.8), extract it, open `PowerPlay-0.8.dmg`, and drag `PowerPlay.app` to Applications. The ZIP also contains the license and third-party notices. The release includes a source archive for building with Xcode 2.5 on a Tiger iMac.
 
 See [RELEASE_NOTES_0.8.md](RELEASE_NOTES_0.8.md) for the changes since 0.75.
 
