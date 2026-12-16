@@ -11,6 +11,8 @@ extern NSData *PowerPlayAudioPayload(NSData *packet, NSRange payloadRange, BOOL 
 
 @interface RAOPReceiver (PlaybackTestPrivate)
 - (void)finishDACPPlaybackCommand:(NSDictionary *)request succeeded:(BOOL)succeeded;
+- (void)finishUncertainResumeProbeAfterTimeout:(NSNumber *)generation;
+- (void)markUncertainResumeProbeRecovered;
 @end
 
 @interface NSProgressIndicator (SeekTestMouseEvent)
@@ -46,6 +48,7 @@ extern NSData *PowerPlayAudioPayload(NSData *packet, NSRange payloadRange, BOOL 
 - (void)setTestConnected:(BOOL)connected;
 - (void)setTestVolume:(float)value;
 - (void)setTestLastSourceUncertain:(BOOL)uncertain;
+- (void)setTestResumeProbePending:(BOOL)pending;
 - (NSString *)lastCommand;
 - (NSUInteger)commandCount;
 - (NSString *)testAdvertisedName;
@@ -68,6 +71,9 @@ extern NSData *PowerPlayAudioPayload(NSData *packet, NSRange payloadRange, BOOL 
 - (void)setTestLastSourceUncertain:(BOOL)uncertain {
     @synchronized(self) { lastSourceUncertain = uncertain; }
 }
+- (void)setTestResumeProbePending:(BOOL)pending {
+    @synchronized(self) { resumeProbePending = pending; }
+}
 - (void)sendDACPCommand:(NSString *)command {
     [lastCommand release];
     lastCommand = [command copy];
@@ -75,7 +81,8 @@ extern NSData *PowerPlayAudioPayload(NSData *packet, NSRange payloadRange, BOOL 
 }
 - (NSString *)lastCommand { return lastCommand; }
 - (NSUInteger)commandCount { return commandCount; }
-- (BOOL)canControlSender { return incomingSessionActive; }
+- (BOOL)canControlSender { return incomingSessionActive || lastSourceUncertain; }
+- (BOOL)isResumeProbePending { return resumeProbePending; }
 - (void)setAdvertisedName:(NSString *)name {
     [testAdvertisedName release];
     testAdvertisedName = [name copy];
@@ -97,6 +104,9 @@ extern NSData *PowerPlayAudioPayload(NSData *packet, NSRange payloadRange, BOOL 
 - (void)forceLoginForNextSeek;
 - (BOOL)waitForCompletedCommands:(NSInteger)count;
 - (BOOL)hasCleanSeekAnchor;
+- (void)setTestUncertainSource;
+- (void)expireTestResumeProbe;
+- (void)recoverTestResumeProbe;
 @end
 
 @implementation DACPTestReceiver
@@ -108,6 +118,11 @@ extern NSData *PowerPlayAudioPayload(NSData *packet, NSRange payloadRange, BOOL 
 - (void)configureAddress:(NSData *)address {
     const struct sockaddr_in *socketAddress = (const struct sockaddr_in *)[address bytes];
     @synchronized(self) {
+        [dacpAddress release];
+        [dacpAddressData release];
+        [dacpIdentifier release];
+        [dacpActiveRemote release];
+        [connectedDeviceName release];
         incomingSessionActive = YES;
         isPlaying = YES;
         lastAudioPacketTime = [[NSDate date] timeIntervalSince1970];
@@ -119,7 +134,23 @@ extern NSData *PowerPlayAudioPayload(NSData *packet, NSRange payloadRange, BOOL 
         dacpIdentifier = [@"38E1313C8B4AD7D3" copy];
         dacpPort = ntohs(socketAddress->sin_port);
         dacpActiveRemote = [@"test-token" copy];
+        connectedDeviceName = [@"Test sender" copy];
     }
+}
+- (void)setTestUncertainSource {
+    @synchronized(self) {
+        incomingSessionActive = NO;
+        lastSourceUncertain = YES;
+    }
+}
+- (void)expireTestResumeProbe {
+    NSUInteger generation;
+    @synchronized(self) { generation = resumeProbeGeneration; }
+    [self finishUncertainResumeProbeAfterTimeout:[NSNumber numberWithUnsignedLong:generation]];
+}
+- (void)recoverTestResumeProbe {
+    @synchronized(self) { incomingSessionActive = YES; }
+    [self markUncertainResumeProbeRecovered];
 }
 - (void)simulateAudioPacket {
     @synchronized(self) {
@@ -649,8 +680,14 @@ int main(void) {
     [receiver setTestLastSourceUncertain:YES];
     [delegate refreshUI];
     passed &= Check([[status stringValue] isEqualToString:@"Last source: AirPlay device (paused or disconnected)"] &&
-                    ![button isEnabled] && ![(id)progress isSeekEnabled],
-                    @"an uncertain last source should be identified without enabling playback or seeking");
+                    [button isEnabled] && ![(id)progress isSeekEnabled],
+                    @"an uncertain last source should remain controllable without enabling seeking");
+    [receiver setTestResumeProbePending:YES];
+    [delegate refreshUI];
+    passed &= Check([[status stringValue] isEqualToString:@"Checking AirPlay source..."] &&
+                    ![button isEnabled],
+                    @"playback probing should show progress and prevent duplicate commands");
+    [receiver setTestResumeProbePending:NO];
     [receiver setTestLastSourceUncertain:NO];
     [delegate refreshUI];
     passed &= Check([[status stringValue] isEqualToString:@"Waiting for AirPlay source..."],
@@ -775,6 +812,64 @@ int main(void) {
         [seekBar mouseDown:seekClick];
         passed &= Check(fabs([seekBar doubleValue] - displayedPosition) < 0.001,
                 @"disabled unsupported seek control must ignore later clicks");
+
+        [dacpReceiver setTestUncertainSource];
+        [dacpDelegate refreshUI];
+        passed &= Check([[[dacpDelegate valueForKey:@"statusText"] stringValue]
+                         isEqualToString:@"Last source: Test sender (paused or disconnected)"] &&
+                        [dacpButton isEnabled],
+                        @"uncertain paused source should keep the play control enabled");
+        [server startWithResponse:@"500 Internal Server Error"];
+        [dacpDelegate togglePlayPause:nil];
+        [server allowResponse];
+        passed &= Check([dacpReceiver waitForCompletedCommands:9] &&
+                        ![dacpReceiver hasUncertainLastSource] &&
+                        ![dacpReceiver isResumeProbePending],
+                        @"an unacknowledged resume command should return to waiting");
+        [dacpDelegate refreshUI];
+        passed &= Check([[[dacpDelegate valueForKey:@"statusText"] stringValue]
+                         isEqualToString:@"Waiting for AirPlay source..."] &&
+                        ![dacpButton isEnabled],
+                        @"failed resume should leave transport controls disabled");
+        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+
+        [dacpReceiver configureAddress:[server address]];
+        [dacpReceiver setTestUncertainSource];
+        [server startWithResponse:@"204 No Content"];
+        [dacpDelegate togglePlayPause:nil];
+        passed &= Check([dacpReceiver isDACPPlaybackCommandPending],
+                        @"resume probe should wait for the sender acknowledgement");
+        [server allowResponse];
+        passed &= Check([dacpReceiver waitForCompletedCommands:10],
+                        @"explicit play command should receive a DACP response");
+        passed &= Check([[server lastRequest] hasPrefix:@"GET /ctrl-int/1/play HTTP/1.1\r\n"] &&
+                        [dacpReceiver hasUncertainLastSource] &&
+                        [dacpReceiver isResumeProbePending],
+                        @"uncertain-state Play should send explicit play and wait for decoded audio");
+        [dacpReceiver expireTestResumeProbe];
+        [dacpDelegate refreshUI];
+        passed &= Check(![dacpReceiver hasUncertainLastSource] &&
+                        ![dacpReceiver isResumeProbePending] &&
+                        [[[dacpDelegate valueForKey:@"statusText"] stringValue]
+                         isEqualToString:@"Waiting for AirPlay source..."] &&
+                        ![dacpButton isEnabled],
+                        @"resume acknowledgement without decoded audio should return to waiting");
+        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+
+        [dacpReceiver configureAddress:[server address]];
+        [dacpReceiver setTestUncertainSource];
+        [server startWithResponse:@"204 No Content"];
+        [dacpDelegate togglePlayPause:nil];
+        [server allowResponse];
+        passed &= Check([dacpReceiver waitForCompletedCommands:11] &&
+                        [dacpReceiver isResumeProbePending],
+                        @"a second explicit play should start a fresh audio probe");
+        [dacpReceiver recoverTestResumeProbe];
+        [dacpDelegate refreshUI];
+        passed &= Check(![dacpReceiver hasUncertainLastSource] &&
+                        ![dacpReceiver isResumeProbePending] &&
+                        [dacpButton isEnabled],
+                        @"decoded audio should confirm the sender and restore normal controls");
         [dacpDelegate applicationWillTerminate:[NSNotification notificationWithName:@"TestTermination" object:nil]];
         [dacpDelegate release];
     } else {

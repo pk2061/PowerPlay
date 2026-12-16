@@ -905,7 +905,8 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
 
     [self refreshPlaybackProgress:nil];
 
-    BOOL controlsEnabled = [receiver isConnected] && [receiver canControlSender];
+    BOOL controlsEnabled = ([receiver isConnected] || [receiver hasUncertainLastSource]) &&
+        [receiver canControlSender] && ![receiver isResumeProbePending];
     [prevButton setEnabled:controlsEnabled];
     [playPauseButton setEnabled:controlsEnabled && ![receiver isDACPPlaybackCommandPending]];
     [nextButton setEnabled:controlsEnabled];
@@ -952,6 +953,8 @@ static NSImage *PowerPlayTransportButtonImage(int buttonType) {
             connectedName = @"AirPlay device";
         }
         [statusText setStringValue:[NSString stringWithFormat:playing ? @"Playing via AirPlay from %@" : @"Connected to %@", connectedName]];
+    } else if ([receiver hasUncertainLastSource] && [receiver isResumeProbePending]) {
+        [statusText setStringValue:@"Checking AirPlay source..."];
     } else if ([receiver hasUncertainLastSource]) {
         NSString *lastName = [receiver connectedDeviceName];
         if (lastName == nil || [lastName length] == 0) {

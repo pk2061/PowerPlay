@@ -57,6 +57,7 @@ static BOOL notifiedArtwork = NO;
 - (BOOL)canControlSender { return NO; }
 - (BOOL)canSeekSender { return NO; }
 - (BOOL)isDACPPlaybackCommandPending { return NO; }
+- (BOOL)isResumeProbePending { return NO; }
 - (BOOL)isDACPSeekPending { return NO; }
 - (NSString *)connectedDeviceName { return nil; }
 - (void)stopReceiver {}

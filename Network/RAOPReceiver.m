@@ -709,9 +709,20 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
 - (void)netService:(NSNetService *)sender didResolveAddress:(NSData *)addressData;
 - (void)resetSessionAfterDisconnectKeepingLastSource:(BOOL)keepLastSource;
 - (void)clearSourcePresentation;
+- (void)finishUncertainResumeProbeAfterTimeout:(NSNumber *)generation;
+- (void)failUncertainResumeProbe:(NSNumber *)generation;
+- (void)markUncertainResumeProbeRecovered;
 @end
 
 @implementation RAOPReceiver
+
+- (BOOL)isResumeProbePending {
+    BOOL pending;
+    @synchronized(self) {
+        pending = resumeProbePending;
+    }
+    return pending;
+}
 
 - (void)updateDACPIdentityFromHeaders:(NSDictionary *)headers {
     NSString *newIdentifier = [headers objectForKey:@"dacp-id"];
@@ -796,6 +807,24 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
 
 - (void)sendDACPCommand:(NSString *)command {
     NSString *requestCommand = command;
+    BOOL uncertainResumeProbe = NO;
+    NSUInteger probeGeneration = 0;
+    @synchronized(self) {
+        uncertainResumeProbe = [command isEqualToString:@"play"] && lastSourceUncertain;
+        if (uncertainResumeProbe) {
+            if (resumeProbePending) return;
+            resumeProbePending = YES;
+            resumeProbeGeneration++;
+            probeGeneration = resumeProbeGeneration;
+            dacpTogglePending = YES;
+            dacpToggleGeneration++;
+        }
+    }
+    if (uncertainResumeProbe) {
+        NSNumber *generation = [NSNumber numberWithUnsignedLong:probeGeneration];
+        [self performSelector:@selector(finishUncertainResumeProbeAfterTimeout:)
+                   withObject:generation afterDelay:10.0];
+    }
     NSNumber *seekMilliseconds = nil;
     if ([command hasPrefix:@"seek:"]) {
         uint32_t milliseconds = 0;
@@ -831,6 +860,9 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
         [activeRemote release];
         [identifier release];
         [sessionID release];
+        if (uncertainResumeProbe) {
+            [self failUncertainResumeProbe:[NSNumber numberWithUnsignedLong:probeGeneration]];
+        }
         return;
     }
 
@@ -855,9 +887,9 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
             if (sessionID != nil) [request setObject:sessionID forKey:@"sessionID"];
         }
     }
-    if ([command isEqualToString:@"playpause"]) {
+    if ([command isEqualToString:@"playpause"] || uncertainResumeProbe) {
         @synchronized(self) {
-            if (dacpTogglePending) {
+            if (!uncertainResumeProbe && dacpTogglePending) {
                 [address release];
                 [addressData release];
                 [activeRemote release];
@@ -865,10 +897,17 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
                 [sessionID release];
                 return;
             }
-            dacpTogglePending = YES;
-            dacpToggleGeneration++;
-            [request setObject:[NSNumber numberWithBool:![self isPlaying]] forKey:@"targetPlaying"];
+            if (!uncertainResumeProbe) {
+                dacpTogglePending = YES;
+                dacpToggleGeneration++;
+            }
+            [request setObject:[NSNumber numberWithBool:uncertainResumeProbe ? YES : ![self isPlaying]]
+                        forKey:@"targetPlaying"];
             [request setObject:[NSNumber numberWithUnsignedLong:dacpToggleGeneration] forKey:@"toggleGeneration"];
+            if (uncertainResumeProbe) {
+                [request setObject:[NSNumber numberWithBool:YES] forKey:@"uncertainResumeProbe"];
+                [request setObject:[NSNumber numberWithUnsignedLong:probeGeneration] forKey:@"resumeProbeGeneration"];
+            }
         }
     }
     [NSThread detachNewThreadSelector:@selector(sendDACPCommandOnThread:)
@@ -1157,12 +1196,18 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
     NSNumber *generation = [request objectForKey:@"toggleGeneration"];
     if (generation == nil) return;
     BOOL changed = NO;
+    BOOL failResumeProbe = NO;
     @synchronized(self) {
         if (dacpTogglePending && [generation unsignedLongValue] == dacpToggleGeneration) {
             dacpTogglePending = NO;
-            if (succeeded && incomingSessionActive &&
+            BOOL senderMatches =
                 [[request objectForKey:@"activeRemote"] isEqualToString:dacpActiveRemote] &&
-                [[request objectForKey:@"addressData"] isEqualToData:dacpAddressData]) {
+                [[request objectForKey:@"addressData"] isEqualToData:dacpAddressData];
+            BOOL isResumeProbe = [[request objectForKey:@"uncertainResumeProbe"] boolValue];
+            if (isResumeProbe) {
+                failResumeProbe = !succeeded || !senderMatches || !resumeProbePending ||
+                    [[request objectForKey:@"resumeProbeGeneration"] unsignedLongValue] != resumeProbeGeneration;
+            } else if (succeeded && incomingSessionActive && senderMatches) {
                 BOOL targetPlaying = [[request objectForKey:@"targetPlaying"] boolValue];
                 elapsedPlaybackTime = [self elapsedPlaybackTimeValue];
                 dacpLocallyPaused = !targetPlaying;
@@ -1177,7 +1222,51 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
             changed = YES;
         }
     }
-    if (changed) [self notifyMetadataDidChange];
+    if (failResumeProbe) {
+        [self failUncertainResumeProbe:[request objectForKey:@"resumeProbeGeneration"]];
+    } else if (changed) {
+        [self notifyMetadataDidChange];
+    }
+}
+
+- (void)finishUncertainResumeProbeAfterTimeout:(NSNumber *)generation {
+    [self failUncertainResumeProbe:generation];
+}
+
+- (void)failUncertainResumeProbe:(NSNumber *)generation {
+    int socketHandle = -1;
+    @synchronized(self) {
+        if (!resumeProbePending ||
+            [generation unsignedLongValue] != resumeProbeGeneration) {
+            return;
+        }
+        resumeProbePending = NO;
+        resumeProbeGeneration++;
+        socketHandle = incomingRTSPSocket;
+    }
+
+    NSLog(@"RAOP: resume probe failed; no decoded audio received from the sender");
+    [self resetSessionAfterDisconnectKeepingLastSource:NO];
+    if (socketHandle >= 0) shutdown(socketHandle, SHUT_RDWR);
+}
+
+- (void)markUncertainResumeProbeRecovered {
+    BOOL recovered = NO;
+    @synchronized(self) {
+        if (resumeProbePending) {
+            resumeProbePending = NO;
+            resumeProbeGeneration++;
+            dacpTogglePending = NO;
+            dacpToggleGeneration++;
+            lastSourceUncertain = NO;
+            dacpLocallyPaused = NO;
+            recovered = YES;
+        }
+    }
+    if (recovered) {
+        NSLog(@"RAOP: resume probe received decoded audio");
+        [self notifyMetadataDidChange];
+    }
 }
 
 - (id)init {
@@ -1228,6 +1317,7 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
         connectedDeviceName = nil;
         hasExplicitClientName = NO;
         controlSocket = -1;
+        incomingRTSPSocket = -1;
         audioSocket = -1;
         timingSocket = -1;
         nextCSeq = 1;
@@ -1501,8 +1591,12 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
         lastSourceUncertain = keepLastSource;
         isPlaying = NO;
         dacpLocallyPaused = NO;
-        dacpTogglePending = NO;
-        dacpToggleGeneration++;
+        if (!keepLastSource) {
+            dacpTogglePending = NO;
+            dacpToggleGeneration++;
+            resumeProbePending = NO;
+            resumeProbeGeneration++;
+        }
         dacpSeekPending = NO;
         dacpSeekUnavailable = NO;
         dacpSeekGeneration++;
@@ -1524,18 +1618,22 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
         [audioAESIV release];
         audioAESIV = nil;
         hasExplicitClientName = NO;
-        [dacpIdentifier release];
-        dacpIdentifier = nil;
-        [dacpActiveRemote release];
-        dacpActiveRemote = nil;
-        [dacpSessionID release];
-        dacpSessionID = nil;
+        if (!keepLastSource) {
+            [dacpIdentifier release];
+            dacpIdentifier = nil;
+            [dacpActiveRemote release];
+            dacpActiveRemote = nil;
+            [dacpSessionID release];
+            dacpSessionID = nil;
+        }
         [hostAddress release];
         hostAddress = nil;
     }
 
-    [self performSelectorOnMainThread:@selector(stopDACPServiceDiscovery)
-                           withObject:nil waitUntilDone:NO];
+    if (!keepLastSource) {
+        [self performSelectorOnMainThread:@selector(stopDACPServiceDiscovery)
+                               withObject:nil waitUntilDone:NO];
+    }
 
     [self notifyMetadataDidChange];
 }
@@ -1545,9 +1643,10 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
     socklen_t peerLength = sizeof(peerAddress);
     memset(&peerAddress, 0, sizeof(peerAddress));
     @synchronized(self) {
-        if (lastSourceUncertain) [self clearSourcePresentation];
-        lastSourceUncertain = NO;
+        if (lastSourceUncertain && !resumeProbePending) [self clearSourcePresentation];
+        if (!resumeProbePending) lastSourceUncertain = NO;
         incomingSessionActive = YES;
+        incomingRTSPSocket = incomingSocket;
         [connectedDeviceName release];
         connectedDeviceName = nil;
         hasExplicitClientName = NO;
@@ -1971,6 +2070,9 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
 
     [requestPool drain];
     [lastRTSPRequest release];
+    @synchronized(self) {
+        if (incomingRTSPSocket == incomingSocket) incomingRTSPSocket = -1;
+    }
     [self resetSessionAfterDisconnectKeepingLastSource:keepLastSource];
 }
 
@@ -2438,6 +2540,7 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
                 lastAudioPacketTime = packetTimeSeconds;
             }
             decodedPacketCount++;
+            [self markUncertainResumeProbeRecovered];
             [audioPlayer enqueuePCMData:pcmData];
             if (decodedPacketCount == 1 || decodedPacketCount % 100 == 0) {
                 NSLog(@"RAOP: decoded %lu ALAC packets to %lu PCM bytes",
@@ -3307,7 +3410,11 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
 }
 
 - (void)togglePlayPause {
-    [self sendDACPCommand:@"playpause"];
+    if ([self hasUncertainLastSource]) {
+        [self sendDACPCommand:@"play"];
+    } else {
+        [self sendDACPCommand:@"playpause"];
+    }
 }
 
 - (void)nextTrack {
@@ -3433,11 +3540,11 @@ static NSInteger PowerPlayTransportPort(NSString *transport, NSString *portName)
 - (BOOL)canControlSender {
     BOOL available;
     @synchronized(self) {
-        available = incomingSessionActive &&
+        available = lastSourceUncertain || (incomingSessionActive &&
                     [dacpAddress length] > 0 &&
                     [dacpAddressData length] >= sizeof(struct sockaddr) &&
                     dacpPort > 0 &&
-                    [dacpActiveRemote length] > 0;
+                    [dacpActiveRemote length] > 0);
     }
     return available;
 }

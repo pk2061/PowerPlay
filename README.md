@@ -52,12 +52,13 @@ PowerPlay has been successfully run on the following systems:
 - Playback progress with elapsed, total, and remaining time; click the progress bar to seek when the sender supports authenticated DACP seeking. Unsupported senders disable seeking without moving the displayed position. RTP silence is used as a pause fallback when the sender does not send `PAUSE`.
 - Horizontally scrolling track, artist, and album labels when text overflows.
 - Settings for the advertised receiver name, Growl notifications, and console logging.
+- When a sender ends its RTSP session while paused, the Play control stays available. Play sends an explicit DACP resume command; PowerPlay waits for decoded audio before treating the sender as connected again.
 
 ### Limitations
 - Playback timing is an estimate based on sender progress and audio activity. Duration may be unavailable, and a prolonged network interruption can be mistaken for a pause.
 - Sender names use an advertised client-name header or the SDP session-information field, then fall back to a resolvable hostname or a generic label.
 - Playback controls and protocol edge cases, synchronization, and compatibility across senders require further testing. AirPlay 2 support is not claimed.
-- Some senders end the audio session while paused. After an established session sends TEARDOWN, PowerPlay keeps the last track visible as "paused or disconnected" because it cannot distinguish the two. Controls remain disabled, and a new session clears the previous track.
+- Some senders end the audio session while paused. After an established session sends TEARDOWN, PowerPlay keeps the last track visible as "paused or disconnected" because it cannot distinguish the two. Play tests whether the sender can resume; if the command fails or decoded audio does not return within 10 seconds, PowerPlay returns to its waiting state. Sender-specific behavior still needs testing.
 - An established RTSP session can remain open without audio during a pause. An ungraceful network loss may take time to detect via TCP keepalive.
 - Changes should be built and tested on Tiger; modern host syntax checks cannot establish Tiger compatibility.
 

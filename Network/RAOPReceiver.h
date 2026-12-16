@@ -61,6 +61,9 @@ extern NSString * const PowerPlayGrowlNotificationsPreferenceKey;
     NSUInteger dacpSeekGeneration;
     BOOL incomingSessionActive;
     BOOL lastSourceUncertain;
+    BOOL resumeProbePending;
+    NSUInteger resumeProbeGeneration;
+    int incomingRTSPSocket;
     float volume;
     double elapsedPlaybackTime;
     double trackDuration;
@@ -150,6 +153,7 @@ extern NSString * const PowerPlayGrowlNotificationsPreferenceKey;
 - (void)togglePlayPause;
 - (BOOL)isConnected;
 - (BOOL)hasUncertainLastSource;
+- (BOOL)isResumeProbePending;
 - (BOOL)isSessionReady;
 - (void)teardownSession;
 

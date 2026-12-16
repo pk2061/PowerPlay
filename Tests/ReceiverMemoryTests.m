@@ -332,8 +332,8 @@ int main(void) {
                         [[receiver trackName] isEqualToString:@"Test track"] &&
                         [[receiver connectedDeviceName] isEqualToString:@"Test sender"] &&
                         [receiver elapsedPlaybackTimeValue] == 42.0 &&
-                        [receiver trackDurationValue] == 180.0 && ![receiver canControlSender],
-                        @"teardown should retain the last track without claiming an active connection");
+                        [receiver trackDurationValue] == 180.0 && [receiver canControlSender],
+                        @"teardown should retain the last track and keep playback controls available");
         close(teardownSockets[0]);
 
         int nextSockets[2];
