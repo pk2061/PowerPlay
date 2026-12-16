@@ -1,33 +1,5 @@
-This project is intended to be opened in Xcode 2.x / 3.x for Mac OS X 10.4 Tiger.
+Open `PowerPlayApp.xcodeproj` in Xcode 2.5 on the Tiger iMac. Select the `PowerPlay` target and `Release` configuration, then build. The checked-in project is already configured for Mac OS X 10.4, PowerPC and i386, GCC 4.0, non-ARC Objective-C, and the frameworks and system crypto library required by the app.
 
-Suggested project settings:
-- Project Type: Cocoa Application
-- Base SDK: 10.4 (or the latest compatible Tiger SDK)
-- Architectures: ppc, i386
-- Build using GCC 4.0 / older Apple GCC toolchain
-- Objective-C runtime: legacy non-ARC
-- Deployment target: 10.4
+The bundle identifier is `com.pk2061.PowerPlay`, the executable is `PowerPlay`, and the release version is set in `Project/Info.plist`. Do not create a separate Cocoa project or use the old `AirPlayReceiver` sample settings.
 
-Bundle identifier: com.example.AirPlayReceiver
-Executable name: AirPlayReceiver
-
-Required source files:
-- main.m
-- AirPlayReceiverAppDelegate.m / .h
-- RAOPReceiver.m / .h
-- ALACDecoder.m / .h
-- AirPlayMetadataParser.m / .h
-- CoreAudioPlayer.m / .h
-- CoverArtView.m / .h
-- GrowlNotifier.m / .h
-
-Frameworks:
-- Cocoa
-- CoreAudio
-- AudioToolbox
-
-Optional at runtime: Growl for track notifications; no Growl framework is required.
-
-Notes:
-- PowerPC support requires compiler settings compatible with old GCC and no ARC.
-- This is a protocol-oriented foundation only, not a drop-in AirPlay implementation.
+The app's optional Growl notifications use distributed notifications and do not require linking Growl.framework.

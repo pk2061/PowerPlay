@@ -20,10 +20,11 @@ The project remains a prototype rather than a turnkey streaming product. It aims
 
 ## Current status
 
-PowerPlay is experimental. [Version 0.75](https://github.com/pk2061/PowerPlay/releases/tag/v0.75) is available as a pre-release for PowerPC and Intel Macs running Mac OS X 10.4 Tiger. Other system configurations, senders, and long-running use need further testing.
+PowerPlay is experimental. [Version 0.8](https://github.com/pk2061/PowerPlay/releases/tag/v0.8) is a source release for PowerPC and Intel Macs running Mac OS X 10.4 Tiger. Build it on the target iMac with Xcode 2.5; a prebuilt application is not included. Other system configurations, senders, and long-running use need further testing.
 
 ### Verified
 - The 0.75 app builds and displays its version on a Tiger iMac. Its layout and the release disk image's Finder artwork have been checked on Tiger.
+- The updated volume and transport controls have been checked on Tiger. The user reports that the 0.8 paused-source resume behavior works as expected.
 - The app launches on the target iMac and publishes a Bonjour `_raop._tcp` service.
 - Earlier Tiger tests confirmed audible playback from an iPhone and Synology Audio Station 5.2. Synology playback continued beyond the former 30-second RTSP timeout.
 - The audio path has exercised Apple-Challenge, AES key negotiation, RTP reception and decryption, NTP timing exchange, Apple Lossless decoding, and CoreAudio output.
@@ -64,7 +65,9 @@ PowerPlay has been successfully run on the following systems:
 
 ## Installation
 
-Download `PowerPlay-0.75.zip` from the [0.75 pre-release](https://github.com/pk2061/PowerPlay/releases/tag/v0.75), extract it, and open the included disk image. Drag PowerPlay to Applications. The ZIP also contains the project license and third-party notices.
+Download the 0.8 source archive from the [GitHub release](https://github.com/pk2061/PowerPlay/releases/tag/v0.8), extract it on the Tiger iMac, and build the app with Xcode 2.5 using the steps below. Version 0.8 does not include a prebuilt app; this lets the target machine build with its Tiger SDK and libraries.
+
+See [RELEASE_NOTES_0.8.md](RELEASE_NOTES_0.8.md) for the changes since 0.75.
 
 ## Project layout
 
@@ -105,7 +108,7 @@ flowchart TD
 
 ## Build and validation
 
-For a target build, open [PowerPlayApp.xcodeproj](PowerPlayApp.xcodeproj) on the Tiger machine with Xcode 2.5 and build the PowerPlay target. Test the resulting app with an AirPlay sender on the same network.
+For a target build, extract the 0.8 source archive (or check out tag `v0.8`) on the Tiger machine. Open [PowerPlayApp.xcodeproj](PowerPlayApp.xcodeproj) in Xcode 2.5, select the `PowerPlay` target and `Release` configuration, then build. The project is configured for Mac OS X 10.4, PowerPC and i386, non-ARC Objective-C, GCC 4.0, and the Tiger system crypto library. The app's bundle version is set to 0.8. Test the resulting app with an AirPlay sender on the same network.
 
 A lightweight host syntax check is available at [Project/build.sh](Project/build.sh):
 

@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart TD
-    A[App target: AirPlayReceiver] --> B[App/AirPlayReceiverAppDelegate]
+    A[App target: PowerPlay] --> B[App/AirPlayReceiverAppDelegate]
     A --> C[App/main.m]
     A --> D[App/GrowlNotifier]
 
@@ -26,63 +26,27 @@ flowchart TD
     D --> O[Growl notification]
 ```
 
-## Xcode project checklist
+## Build PowerPlay on Tiger
 
-### 1. Create the Cocoa app target
-- Create a new Cocoa Application project in Xcode.
-- Set the product name to `AirPlayReceiver`.
-- Use a bundle identifier such as `com.example.AirPlayReceiver`.
-- Set the main nib to `MainMenu`.
+Do not create a new Cocoa project. The repository already contains the Xcode 2.5-compatible project and its Tiger build settings.
 
-### 2. Configure legacy target settings
-- Deployment target: 10.4
-- Architectures: `ppc` and `i386`
-- Build with older Apple GCC or a compatible Tiger-era toolchain
-- Use Objective-C with ARC disabled
-- Set `GCC_ENABLE_OBJC_ARC` to `NO`
+1. Extract the release source archive or check out the release tag on the Tiger iMac.
+2. Open `PowerPlayApp.xcodeproj` from the repository root in Xcode 2.5.
+3. Select the `PowerPlay` target and the `Release` configuration, then build.
+4. The project targets Mac OS X 10.4, `ppc` and `i386`, GCC 4.0, and non-ARC Objective-C. It links Cocoa, CoreAudio, AudioToolbox, AudioUnit, CoreServices, and the system `libcrypto`.
+5. Confirm the built app's About panel reports the release version, launch it, and test with an AirPlay sender.
 
-### 3. Add required frameworks
-- Cocoa
-- CoreAudio
-- AudioToolbox
+`PowerPlay.xcodeproj` is an additional project file; use `PowerPlayApp.xcodeproj` for the documented Xcode 2.5 build.
 
-### 4. Add source files
-- App/
-  - `AirPlayReceiverAppDelegate.m` / `.h`
-  - `main.m`
-  - `GrowlNotifier.m` / `.h`
-- Audio/
-  - `ALACDecoder.m` / `.h`
-  - `CoreAudioPlayer.m` / `.h`
-- Network/
-  - `RAOPReceiver.m` / `.h`
-- Metadata/
-  - `AirPlayMetadataParser.m` / `.h`
-- UI/
-  - `CoverArtView.m` / `.h`
-
-### 5. Add project resources
-- `Project/Info.plist`
-- `Project/MainMenu.xib`
-- any artwork or localized strings if used later
-
-### 6. Validate compiler settings
-- Use legacy Foundation/AppKit headers.
-- Ensure no modern ARC syntax is introduced.
-- Avoid newer API names that were added after Tiger.
-- Check for deprecated API warnings if building against a modern SDK.
-
-### 7. Optional Growl configuration
+### Optional Growl configuration
 - Install and run a Tiger-compatible Growl version to display notifications.
 - PowerPlay registers through distributed notifications; no Growl framework or build flag is required.
 - Test track changes with and without artwork and check Growl's notification preferences.
 
-### 8. Build and sanity checks
-- Compile with syntax validation first.
-- Verify the app starts and opens the main window.
-- Confirm the app can parse the project structure and the UI loads.
-- Test the protocol boundary classes independently before attempting live network playback.
+### Host syntax check
+
+Run `./Project/build.sh` from the repository root on a modern Mac to check Objective-C syntax. It does not create an app and does not replace a Tiger SDK build.
 
 ## Notes
 
-This is a Tiger-era compatibility setup, not a host of a modern AirPlay stack. It is meant to preserve the correct architecture and build assumptions for an older Mac target while keeping the code modular and extensible.
+This project preserves Tiger-era build settings for a classic RAOP/AirPlay receiver. Runtime compatibility still needs validation on the target Mac.

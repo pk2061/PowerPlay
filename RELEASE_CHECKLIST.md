@@ -1,6 +1,6 @@
 # PowerPlay Release Checklist
 
-Use this checklist before publishing the experimental 0.75 release. Build and verify the exact revision that will be tagged; previous Tiger tests do not replace testing the final build.
+Use this checklist before publishing a PowerPlay release. Build and verify the exact revision that will be tagged; previous Tiger tests do not replace testing the final build.
 
 ## Core project health
 
@@ -36,7 +36,7 @@ Use this checklist before publishing the experimental 0.75 release. Build and ve
 ## Packaging
 
 - [ ] Confirm the app name is PowerPlay across the main window, plist metadata, and docs.
-- [ ] Verify the built `Info.plist` reports version `0.75`, and the About panel displays the expected version.
+- [ ] Verify the built `Info.plist` reports the release version, and the About panel displays the expected version.
 - [ ] Verify `PowerPlay.icns` and `RAOPPrivateKey.pem` are present in the built app's `Contents/Resources`; the app creates its menu programmatically and does not require a main nib.
 - [ ] Include `LICENSE` and `Project/THIRD_PARTY_NOTICES.md` in the downloadable package alongside `PowerPlay.app`.
 - [ ] Confirm any generated or local artifacts are excluded from the release bundle if appropriate.
@@ -47,8 +47,8 @@ Use this checklist before publishing the experimental 0.75 release. Build and ve
 
 - [ ] Run the final validation command(s).
 - [ ] Review the git diff before tagging.
-- [ ] Create tag `v0.75` at the verified revision and push the code and tag.
-- [ ] Create a GitHub pre-release for `v0.75`, attach the tested package, and publish the release notes.
+- [ ] Create a version tag at the verified revision and push the code and tag.
+- [ ] Create a GitHub release for the tag, attach the tested package when available, and publish the release notes.
 - [ ] Archive screenshots or short demo notes if needed for visibility.
 
 ## Suggested next release criteria
