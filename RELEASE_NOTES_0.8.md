@@ -22,7 +22,7 @@ The project targets Mac OS X 10.4, `ppc` and `i386`, and the non-ARC GCC 4.0 too
 
 ## Prebuilt application
 
-`PowerPlay-0.8.zip` contains the installation disk image, the license, and third-party notices. Open `PowerPlay-0.8.dmg` and drag `PowerPlay.app` to Applications. The HFS+ disk image uses an Apple Partition Map and retains the 0.75 Finder background and Applications shortcut. The app's bundle metadata reports version 0.8 and a 10.4 minimum system version; its executable contains both `ppc` and `i386` architectures.
+`PowerPlay-0.8.zip` contains the installation disk image, the license, and third-party notices. Open `PowerPlay-0.8.dmg` and drag `PowerPlay.app` to Applications. The HFS+ image uses an Apple Partition Map, mounts as `PowerPlay 0.8`, and has a Tiger-tested Finder layout with updated 0.8 artwork. The app's bundle metadata reports version 0.8 and a 10.4 minimum system version; its executable contains both `ppc` and `i386` architectures.
 
 ## Notes
 
